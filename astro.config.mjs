@@ -7,6 +7,8 @@ const includeDrafts = process.env.INCLUDE_DRAFTS === 'true';
 
 export default defineConfig({
   site: 'https://aleksandarkojic.com',
+  // Same rule as html_handling in wrangler.jsonc.
+  trailingSlash: 'never',
   outDir: includeDrafts ? './dist-e2e' : './dist',
   // Our CSP blocks inline styles and scripts, so everything must be a real file:
   // Prism colors code with classes (the default highlighter uses style="…").

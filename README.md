@@ -33,6 +33,17 @@ Filled in when the diagram exists.
 - `npm run opsec` looks for private IP addresses, ports and similar details in the content. Your own hostnames and usernames go in `opsec.local.txt`, one per line; git ignores that file.
 - `public/.well-known/security.txt` must be renewed once a year: move the `Expires` date forward. A test fails when it has passed.
 
+## Deploy
+
+The site runs on Cloudflare Workers static assets, connected to this repo:
+every push to `main` is built and deployed. Cloudflare's docs send new Astro
+sites there instead of to Pages, and it applies `public/_headers`.
+
+- Worker name: `aleksandarkojic-com` (must match `wrangler.jsonc`)
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy` (uploads `dist/`, set in `wrangler.jsonc`)
+- Node version: read from `.node-version`, the same file CI uses
+
 ## Dependencies and why
 
 The site itself needs only `astro`. The rest is used during development:
