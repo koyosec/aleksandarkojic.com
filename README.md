@@ -11,7 +11,7 @@ Needs Node.js 22.23.4 or newer.
 ```bash
 npm ci
 npm run dev      # local site with live reload
-npm run check    # everything CI checks: types, tests, build, audit
+npm run check    # everything CI checks: types, tests, build, audit, OPSEC scan
 ```
 
 ## Add a writeup
@@ -30,6 +30,7 @@ Filled in when the diagram exists.
 
 - `public/_headers` holds the security headers Cloudflare sends with every page.
 - `npm run audit` checks the finished build for inline scripts and styles, HTML comments, third-party addresses and stray Markdown files.
+- `npm run opsec` looks for private IP addresses, ports and similar details in the content. Your own hostnames and usernames go in `opsec.local.txt`, one per line; git ignores that file.
 - `public/.well-known/security.txt` must be renewed once a year: move the `Expires` date forward. A test fails when it has passed.
 
 ## Dependencies and why
