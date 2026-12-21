@@ -8,6 +8,9 @@ const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 800 };
 const TAGLINE =
   "I'm the kind of person who doesn't stop until it's right — which is exactly why I like finding where others stopped too early.";
+const ROLE = 'Software engineering student focused on security';
+const ABOUT =
+  "I'm a fourth-year software engineering student in Belgrade, looking for a cybersecurity internship, preferably in penetration testing. I practise on Hack The Box, and at home I run my own server and network, where I write down what broke and why.";
 const CV = '/cv/Aleksandar-Kojic-CV.pdf';
 
 const mini = (page: Page) => page.locator('a[href="/homelab"]').filter({ has: page.locator('svg') });
@@ -28,6 +31,18 @@ test('says who this is', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aleksandar Kojić');
   await expect(page.getByText(TAGLINE, { exact: true })).toBeVisible();
+  await expect(page.locator('#about p')).toHaveText(ABOUT);
+});
+
+test('has a small muted line between the name and the tagline', async ({ page }) => {
+  await page.goto('/');
+  const role = page.locator('h1 + p');
+  await expect(role).toHaveText(ROLE);
+  await expect(role).toHaveCSS('color', await colorOf(page, '--color-text-muted'));
+  const tagline = page.locator('h1 + p + p');
+  await expect(tagline).toHaveText(TAGLINE);
+  const size = (text: typeof role) => text.evaluate((p) => parseFloat(getComputedStyle(p).fontSize));
+  expect(await size(role)).toBeLessThan(await size(tagline));
 });
 
 test('links to GitHub, LinkedIn and email', async ({ page }) => {

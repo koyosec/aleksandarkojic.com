@@ -28,6 +28,7 @@ const hasCv = existsSync(`public${cv}`);
 >
   <header slot="header" class="intro">
     <h1>Aleksandar Kojić</h1>
+    <p class="role">Software engineering student focused on security</p>
     <p class="tagline">
       I'm the kind of person who doesn't stop until it's right — which is exactly why I like finding where others stopped too early.
     </p>
@@ -42,11 +43,10 @@ const hasCv = existsSync(`public${cv}`);
 
   <section id="about">
     <h2>About</h2>
-    {/* Placeholder: Koja writes the real text before launch. */}
     <p>
-      I am looking for an internship in cybersecurity, preferably in penetration testing. Code on its own never held my
-      attention; the game between attack and defence does. I practise on Hack The Box and write up machines once they
-      retire. At home I run my own server and network, and keep notes on what broke.
+      I'm a fourth-year software engineering student in Belgrade, looking for a cybersecurity internship, preferably in
+      penetration testing. I practise on Hack The Box, and at home I run my own server and network, where I write down
+      what broke and why.
     </p>
   </section>
 
@@ -108,6 +108,11 @@ const hasCv = existsSync(`public${cv}`);
   }
   h1 {
     font-size: var(--text-2xl);
+  }
+  /* Closer to the name than to the tagline, because it belongs to the name. */
+  .role {
+    margin-top: calc(-1 * var(--space-4));
+    color: var(--color-text-muted);
   }
   .tagline {
     max-width: var(--width-text);

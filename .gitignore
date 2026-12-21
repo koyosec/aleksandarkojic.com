@@ -3,6 +3,8 @@ dist/
 dist-e2e/
 # Types that Astro regenerates on every run
 .astro/
+# Temporary files of `wrangler dev`
+.wrangler/
 .env*
 .claude/
 .superpowers/
