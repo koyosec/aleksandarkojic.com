@@ -1,0 +1,39 @@
+---
+import { getCollection } from 'astro:content';
+import PageHeader from '../../components/PageHeader.astro';
+import WriteupList from '../../components/WriteupList.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { filterPublished, sortNewestFirst } from '../../lib/content';
+
+const published = filterPublished(await getCollection('writeups'), import.meta.env.INCLUDE_DRAFTS === 'true');
+const writeups = sortNewestFirst(published, (entry) => entry.data.retired);
+---
+
+<BaseLayout
+  title="Writeups | Aleksandar Kojić"
+  description="Writeups of retired Hack The Box machines by Aleksandar Kojić."
+>
+  <PageHeader slot="header" />
+  <div class="page">
+    <h1>Writeups</h1>
+    {
+      writeups.length > 0 ? (
+        <WriteupList writeups={writeups} />
+      ) : (
+        <p>Writeups for retired Hack The Box machines will appear here.</p>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    max-width: 56rem;
+    margin-inline: auto;
+    padding: var(--space-6) var(--space-5) var(--space-8);
+  }
+  h1 {
+    margin-bottom: var(--space-6);
+    font-size: var(--text-2xl);
+  }
+</style>

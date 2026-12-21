@@ -1,0 +1,124 @@
+---
+// The page around one long text: a writeup or a homelab post.
+import '../styles/prose.css';
+import PageHeader from '../components/PageHeader.astro';
+import Toc from '../components/Toc.astro';
+import type { Heading } from '../lib/toc';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  meta: { label: string; value: string }[];
+  tags: string[];
+  headings: Heading[];
+}
+
+const { title, description, meta, tags, headings } = Astro.props;
+---
+
+<BaseLayout title={`${title} | Aleksandar Kojić`} description={description}>
+  <PageHeader slot="header" />
+  <article>
+    <header class="post-header">
+      <h1>{title}</h1>
+      <dl>
+        {
+          meta.map(({ label, value }) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      {
+        tags.length > 0 && (
+          <ul aria-label="Techniques">
+            {tags.map((tag) => (
+              <li>{tag}</li>
+            ))}
+          </ul>
+        )
+      }
+    </header>
+    <div class="prose">
+      <slot />
+    </div>
+    <aside>
+      <Toc headings={headings} />
+    </aside>
+  </article>
+</BaseLayout>
+
+<script>
+  import '../scripts/copy-code.js';
+</script>
+
+<style>
+  article {
+    display: grid;
+    /* minmax(0, …) lets the column be narrower than a long line of code, so
+       the code block scrolls instead of stretching the whole page. */
+    grid-template-columns: minmax(0, var(--width-page));
+    justify-content: center;
+    padding: var(--space-6) var(--space-5) var(--space-8);
+  }
+  h1 {
+    margin-bottom: var(--space-5);
+    font-size: var(--text-2xl);
+    overflow-wrap: anywhere;
+  }
+  .post-header {
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+  }
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    font-size: var(--text-sm);
+  }
+  aside {
+    display: none;
+  }
+  @media (min-width: 68rem) {
+    article {
+      grid-template-columns: minmax(0, var(--width-page)) 14rem;
+      column-gap: var(--space-7);
+    }
+    .post-header,
+    .prose {
+      grid-column: 1;
+    }
+    /* Row 2 is the text, so the contents start level with it. */
+    aside {
+      display: block;
+      grid-area: 2 / 2;
+    }
+    aside > :global(.toc) {
+      position: sticky;
+      top: var(--space-6);
+      max-height: calc(100vh - 2 * var(--space-6));
+      overflow-y: auto;
+    }
+  }
+</style>

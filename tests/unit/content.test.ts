@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { filterPublished, latest, sortNewestFirst } from '../../src/lib/content';
+import { filterPublished, formatDate, latest, sortNewestFirst } from '../../src/lib/content';
 
 const published = { id: 'published', data: { draft: false } };
 const draft = { id: 'draft', data: { draft: true } };
@@ -28,4 +28,8 @@ describe('latest', () => {
   test('returns an empty list when there is nothing yet', () => {
     expect(latest([], 3)).toEqual([]);
   });
+});
+
+test('formatDate shows the day from the file, whatever the time zone', () => {
+  expect(formatDate(new Date('2026-01-10'))).toBe('10 January 2026');
 });

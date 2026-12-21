@@ -11,6 +11,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
+  // A missing element fails after 5 seconds instead of the default 30.
+  use: { actionTimeout: 5000 },
   projects: [
     { name: 'drafts', grepInvert: /@prod/, use: { ...devices['Desktop Chrome'], baseURL: DRAFTS } },
     { name: 'prod', grepInvert: /@drafts/, use: { ...devices['Desktop Chrome'], baseURL: PROD } },

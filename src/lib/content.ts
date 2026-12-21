@@ -12,3 +12,9 @@ export function sortNewestFirst<T>(entries: T[], dateOf: (entry: T) => Date): T[
 export function latest<T>(entries: T[], n: number): T[] {
   return entries.slice(0, n);
 }
+
+// A date in a post has no time, so it is stored as midnight UTC. Showing it in
+// the local time zone could turn it into the day before.
+export function formatDate(date: Date): string {
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}

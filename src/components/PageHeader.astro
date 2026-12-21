@@ -1,0 +1,48 @@
+---
+// Top bar on every page except the home page, which has its own column instead.
+const links = [
+  { href: '/writeups', label: 'Writeups' },
+  { href: '/homelab', label: 'Homelab' },
+];
+---
+
+<header>
+  <a class="name" href="/">Aleksandar Kojić</a>
+  <nav aria-label="Main">
+    {
+      links.map(({ href, label }) => (
+        <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
+          {label}
+        </a>
+      ))
+    }
+  </nav>
+</header>
+
+<style>
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: var(--space-5);
+  }
+  nav {
+    display: flex;
+    gap: var(--space-5);
+  }
+  a {
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+  .name {
+    color: var(--color-text);
+    font-weight: 700;
+  }
+  a:hover,
+  a[aria-current] {
+    color: var(--color-accent);
+  }
+</style>

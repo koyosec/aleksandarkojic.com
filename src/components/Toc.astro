@@ -1,0 +1,61 @@
+---
+// "On this page" links beside a post. ReadingLayout hides it on small screens.
+import { buildToc, type Heading } from '../lib/toc';
+
+interface Props {
+  headings: Heading[];
+}
+
+const entries = buildToc(Astro.props.headings);
+---
+
+{
+  entries.length > 0 && (
+    <nav class="toc" aria-labelledby="toc-title">
+      <p id="toc-title">On this page</p>
+      <ul class="toc-list">
+        {entries.map(({ slug, text, children }) => (
+          <li>
+            <a href={`#${slug}`}>{text}</a>
+            {children.length > 0 && (
+              <ul>
+                {children.map((child) => (
+                  <li>
+                    <a href={`#${child.slug}`}>{child.text}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+<style>
+  .toc {
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  p {
+    margin-bottom: var(--space-3);
+    font-weight: 700;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+  ul ul {
+    padding-left: var(--space-4);
+  }
+  a {
+    display: block;
+    padding-block: var(--space-1);
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-accent);
+  }
+</style>

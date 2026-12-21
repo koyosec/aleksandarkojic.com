@@ -9,6 +9,9 @@
      of the diagram. If everything is violet, nothing stands out. */
   --color-accent: #948fff;
 
+  /* Strings in code. Paler than the accent, so code does not look like links. */
+  --color-code-string: #b3c3e6;
+
   --font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
 
@@ -26,6 +29,11 @@
   --space-6: 2.5rem;
   --space-7: 4rem;
   --space-8: 6rem;
+
+  /* Text gets about 72 characters per line, which is comfortable to read. Code
+     and tables get more room, because breaking them up is worse. */
+  --width-text: 35rem;
+  --width-page: 48rem;
 
   --radius: 6px;
 
