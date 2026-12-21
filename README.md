@@ -93,7 +93,7 @@ and forgotten node, and every shape or line that runs into another one. Run `npm
 
 ## Security
 
-- `public/_headers` holds the security headers Cloudflare sends with every page.
+- `public/_headers` holds the security headers Cloudflare sends with every page. The `/security` page shows their values from that file. A new header needs a sentence in `src/pages/security.astro`, or a test fails.
 - `npm run audit` checks the finished build for inline scripts and styles, HTML comments, third-party addresses and stray Markdown files.
 - `npm run opsec` looks for private IP addresses, ports and similar details in the content. Your own hostnames and usernames go in `opsec.local.txt`, one per line; git ignores that file.
 - `public/.well-known/security.txt` must be renewed once a year: move the `Expires` date forward. A test fails when it has passed.

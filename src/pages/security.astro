@@ -1,0 +1,117 @@
+---
+// "How this site is secured". Everything here can be checked in the repo, in the
+// response headers or in DNS. Do not add anything that cannot.
+import { readFileSync } from 'node:fs';
+import PageHeader from '../components/PageHeader.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { parseHeadersFile } from '../lib/headers';
+import '../styles/prose.css';
+
+// The values come from the file Cloudflare uses, so they are always the real ones.
+const siteHeaders = parseHeadersFile(readFileSync('public/_headers', 'utf8'))['/*'];
+
+// A test fails when a security header has no sentence here.
+const sentences: Record<string, string> = {
+  'Content-Security-Policy':
+    "The browser runs only scripts and styles that are this site's own files, so code injected into a page is blocked.",
+  'Strict-Transport-Security':
+    'After the first visit, the browser opens this domain only over HTTPS, so nobody on the network can downgrade it to HTTP.',
+  'X-Content-Type-Options':
+    'The browser does not guess file types, so a file that is not a script cannot be run as one.',
+  'Referrer-Policy':
+    'When you follow a link to another site, that site sees at most this domain, not the page you were on.',
+  'Permissions-Policy':
+    'No code on a page can ask for your camera, microphone, location, payments or USB devices.',
+  'Cross-Origin-Opener-Policy':
+    'If another site opens this one in a new window, it gets no access to that window.',
+  'X-Frame-Options':
+    'No site can show this one inside a frame and trick you into clicking it. The first header does the same, and this one is for older browsers.',
+};
+const headers = Object.entries(siteHeaders).filter(([name]) => name in sentences);
+---
+
+<BaseLayout
+  title="How this site is secured | Aleksandar Kojić"
+  description="The security headers, DNS records and checks behind aleksandarkojic.com."
+>
+  <PageHeader slot="header" />
+  <div class="page prose">
+    <h1>How this site is secured</h1>
+    <p>
+      You can check everything on this page yourself: in the response headers, in DNS, or in{' '}
+      <a href="https://github.com/koyosec/aleksandarkojic.com" rel="noopener noreferrer">the code on GitHub</a>.
+    </p>
+
+    <h2>Little to attack</h2>
+    <p>
+      The site is a set of finished files that Cloudflare hands out. There is no backend, database, login or form.
+      Scripts, styles and fonts all come from this domain, and there is no analytics.
+    </p>
+
+    <h2>Security headers</h2>
+    <p>Every page comes with these instructions for the browser.</p>
+    <dl>
+      {
+        headers.map(([name, value]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>{sentences[name]}</dd>
+            <dd>
+              <code>{value}</code>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <h2>Domain and email</h2>
+    <ul>
+      <li>DNSSEC signs the DNS records of this domain, so a forged answer can be detected.</li>
+      <li>DMARC is set to <code>p=reject</code>, which tells mail servers to refuse mail that only pretends to come from this domain.</li>
+    </ul>
+
+    <h2>Dependencies</h2>
+    <p>
+      The site is built with Astro. The other packages are only development tools. A lockfile pins the exact version of
+      every package, and Dependabot looks for updates every week.
+    </p>
+
+    <h2>Automatic checks</h2>
+    <p>These run on GitHub after every push:</p>
+    <ul>
+      <li>One script searches the built site for inline scripts and styles, HTML comments and files loaded from other sites.</li>
+      <li>Another searches the content for private IP addresses, ports and similar details about my home network.</li>
+      <li>Browser tests open the pages with the headers above and fail if the browser blocks anything.</li>
+    </ul>
+
+    <h2>Found a problem?</h2>
+    <p>
+      The contact for security reports is in <a href="/.well-known/security.txt">security.txt</a>.
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    max-width: 56rem;
+    margin-inline: auto;
+    padding: var(--space-6) var(--space-5) var(--space-8);
+  }
+  h1 {
+    font-size: var(--text-2xl);
+  }
+  dl > div {
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+  dt {
+    font-weight: 700;
+  }
+  /* The policy is one very long line, so it may break anywhere on a phone. */
+  dd > code {
+    display: block;
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+</style>

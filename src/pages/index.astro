@@ -59,6 +59,10 @@ const hasCv = existsSync(`public${cv}`);
       </section>
     )
   }
+
+  <footer slot="footer">
+    <a href="/security">How this site is secured</a>
+  </footer>
 </BaseLayout>
 
 <script>
@@ -67,7 +71,8 @@ const hasCv = existsSync(`public${cv}`);
 
 <style>
   .intro,
-  :global(#main) {
+  :global(#main),
+  footer {
     display: grid;
     align-content: start;
     max-width: 48rem;
@@ -81,6 +86,19 @@ const hasCv = existsSync(`public${cv}`);
   :global(#main) {
     gap: var(--space-7);
     padding-block: var(--space-7);
+  }
+  footer {
+    padding-bottom: var(--space-6);
+    font-size: var(--text-sm);
+  }
+  /* Tall enough for a finger. */
+  footer a {
+    justify-self: start;
+    padding-block: var(--space-3);
+    color: var(--color-text-muted);
+  }
+  footer a:hover {
+    color: var(--color-accent);
   }
   h1 {
     font-size: var(--text-2xl);
@@ -152,6 +170,7 @@ const hasCv = existsSync(`public${cv}`);
     :global(body) {
       display: grid;
       grid-template-columns: minmax(20rem, 27rem) minmax(0, 46rem);
+      grid-template-rows: auto 1fr;
       justify-content: center;
       column-gap: clamp(3rem, 7vw, 9rem);
       padding-inline: var(--space-6);
@@ -162,6 +181,16 @@ const hasCv = existsSync(`public${cv}`);
       margin: 0;
       padding-inline: 0;
       padding-block: var(--space-7);
+    }
+    /* Next to the footer too, or it would scroll away when the footer appears. */
+    .intro {
+      grid-row: 1 / span 2;
+    }
+    footer {
+      grid-column: 2;
+      width: 100%;
+      margin: 0;
+      padding-inline: 0;
     }
     /* Puts "About" on the same line as the larger name beside it. */
     :global(#main) {
