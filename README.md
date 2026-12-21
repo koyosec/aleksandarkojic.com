@@ -11,7 +11,7 @@ Needs Node.js 22.23.4 or newer.
 ```bash
 npm ci
 npm run dev      # local site with live reload
-npm run check    # everything CI checks: types, tests, build
+npm run check    # everything CI checks: types, tests, build, audit
 ```
 
 ## Add a writeup
@@ -25,6 +25,12 @@ Filled in when the homelab pages exist.
 ## Edit the diagram
 
 Filled in when the diagram exists.
+
+## Security
+
+- `public/_headers` holds the security headers Cloudflare sends with every page.
+- `npm run audit` checks the finished build for inline scripts and styles, HTML comments, third-party addresses and stray Markdown files.
+- `public/.well-known/security.txt` must be renewed once a year: move the `Expires` date forward. A test fails when it has passed.
 
 ## Dependencies and why
 

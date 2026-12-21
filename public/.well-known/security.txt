@@ -1,0 +1,4 @@
+Contact: mailto:contact@aleksandarkojic.com
+Expires: 2027-12-21T00:00:00Z
+Preferred-Languages: en, sr
+Canonical: https://aleksandarkojic.com/.well-known/security.txt

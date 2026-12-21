@@ -13,7 +13,8 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build && npm run audit",
+    "audit": "node scripts/audit-dist.mjs dist"
   },
   "dependencies": {
     "astro": "^7.5.2"
