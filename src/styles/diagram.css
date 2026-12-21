@@ -8,7 +8,11 @@
   &.large {
     display: none;
   }
-  @media (min-width: 72rem) {
+  @media (min-width: 80rem) {
+    height: auto;
+    /* Never taller than the screen; --view-top is set in homelab/index.astro. */
+    max-height: calc(100vh - var(--view-top) - var(--space-5));
+
     &.large {
       display: block;
     }
@@ -54,11 +58,18 @@
     font-size: 14px;
   }
 
-  .link path {
+  :is(.link, .legend) path {
     fill: none;
     stroke: var(--color-line);
     stroke-width: 1.5;
     stroke-linejoin: round;
+  }
+  .logical path {
+    stroke-dasharray: 5 4;
+  }
+  .legend text {
+    fill: var(--color-text-muted);
+    font-size: 12px;
   }
   /* The outline in the background color keeps a label readable over a line. */
   .link text {
@@ -91,11 +102,23 @@
     opacity: 0.3;
   }
 
+  /* The node whose texts are in the panel. */
+  .is-shown:is(.node) {
+    opacity: 1;
+  }
+  .is-shown:is(.node) rect {
+    stroke: var(--color-accent);
+    stroke-width: 2.5;
+  }
+
   .node:hover rect {
     stroke: var(--color-accent);
   }
-  .node:focus-visible {
+  /* The border shows the focus instead, and only to people who use the keyboard. */
+  .node:focus {
     outline: none;
+  }
+  .node:focus-visible {
     opacity: 1;
   }
   .node:focus-visible rect {

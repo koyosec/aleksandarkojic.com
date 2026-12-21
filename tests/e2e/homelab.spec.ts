@@ -5,6 +5,7 @@ import { collectProblems, test } from './site-headers';
 
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 800 };
+const WIDE = { width: 1920, height: 1080 };
 const POST = '/homelab/example-post';
 
 // The page has a large drawing and a small one; the screen width shows one.
@@ -12,8 +13,18 @@ const diagram = (page: Page) => page.locator('svg[data-diagram]').filter({ visib
 const node = (page: Page, id: string) => diagram(page).locator(`[data-node="${id}"]`);
 const link = (page: Page, id: string) => diagram(page).locator(`[data-link~="${id}"]`);
 
+const panel = (page: Page) => page.locator('.panel');
+const featuredLabel = (stepId: string) => {
+  const { featured } = homelab.steps.find(({ id }) => id === stepId)!;
+  return homelab.nodes.find(({ id }) => id === featured)!.label;
+};
+
 async function scrollToStep(page: Page, id: string) {
-  await page.locator(`#${id}`).evaluate((section) => section.scrollIntoView({ block: 'center' }));
+  // Not scrollIntoView, which adds the scroll margin and so misses the middle.
+  await page.locator(`#${id}`).evaluate((section) => {
+    const { top, height } = section.getBoundingClientRect();
+    scrollBy(0, top + height / 2 - innerHeight / 2);
+  });
 }
 
 async function expectRemoteAccess(page: Page) {
@@ -83,14 +94,14 @@ test.describe('on a desktop', () => {
       const { label, why, broke, change } = homelab.nodes.find((item) => item.id === id)!;
       await node(page, id).focus();
       await page.keyboard.press('Enter');
-      const panel = page.getByRole('dialog', { name: label });
-      await expect(panel).toBeVisible();
-      await expect(panel).toBeFocused();
+      const dialog = page.getByRole('dialog', { name: label });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toBeFocused();
       for (const text of [why, broke, change]) {
-        if (text) await expect(panel.getByText(text)).toBeVisible();
+        if (text) await expect(dialog.getByText(text)).toBeVisible();
       }
       await page.keyboard.press('Escape');
-      await expect(panel).toBeHidden();
+      await expect(panel(page)).toBeHidden();
       await expect(node(page, id)).toBeFocused();
     }
   });
@@ -105,6 +116,37 @@ test.describe('on a desktop', () => {
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(node(page, 'unbound')).toBeFocused();
+  });
+
+  test('the open panel takes the place of the story and covers nothing', async ({ page }) => {
+    await page.goto('/homelab');
+    const story = page.locator('.story > header, .steps');
+    await node(page, 'cockpit').click();
+    for (const part of await story.all()) await expect(part).toBeHidden();
+    const box = (await panel(page).boundingBox())!;
+    const drawing = (await diagram(page).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(drawing.x);
+    await page.keyboard.press('Escape');
+    for (const part of await story.all()) await expect(part).toBeVisible();
+  });
+
+  test('the panel is as tall as its text', async ({ page }) => {
+    await page.goto('/homelab');
+    await node(page, 'cockpit').click();
+    const short = (await panel(page).boundingBox())!.height;
+    await node(page, 'backup').click();
+    const long = (await panel(page).boundingBox())!.height;
+    expect(short).toBeLessThan(DESKTOP.height / 3);
+    expect(long).toBeGreaterThan(short + 50);
+  });
+
+  test('scrolling on to another step brings the story back', async ({ page }) => {
+    await page.goto('/homelab');
+    await node(page, 'cockpit').click();
+    await scrollToStep(page, 'storage');
+    await expect(panel(page)).toBeHidden();
+    await expect(page.locator('#storage h2')).toBeVisible();
+    await expect(node(page, 'cockpit')).toBeFocused();
   });
 
   test('the diagram stays beside the steps', async ({ page }) => {
@@ -139,6 +181,105 @@ test.describe('on a desktop', () => {
   });
 });
 
+test.describe('on a wide screen', () => {
+  test.use({ viewport: WIDE });
+
+  test('story, diagram and panel stand side by side in the middle', async ({ page }) => {
+    await page.goto('/homelab');
+    const [story, drawing, side] = await Promise.all(
+      [page.locator('.steps'), diagram(page), panel(page)].map(async (part) => (await part.boundingBox())!),
+    );
+    expect(story.x + story.width).toBeLessThanOrEqual(drawing.x);
+    expect(drawing.x + drawing.width).toBeLessThanOrEqual(side.x);
+    expect(Math.abs(story.x - (WIDE.width - side.x - side.width))).toBeLessThanOrEqual(2);
+  });
+
+  test('the panel follows the steps', async ({ page }) => {
+    await page.goto('/homelab');
+    for (const { id } of homelab.steps) {
+      await scrollToStep(page, id);
+      await expect(page.getByRole('region', { name: featuredLabel(id), exact: true })).toBeVisible();
+    }
+  });
+
+  test('a clicked node stays in the panel until Escape', async ({ page }) => {
+    await page.goto('/homelab');
+    await node(page, 'cockpit').click();
+    await expect(panel(page).getByRole('heading', { name: 'Cockpit' })).toBeVisible();
+    // A ring is for the keyboard; a click already shows the node as open.
+    expect(await node(page, 'cockpit').evaluate((item) => getComputedStyle(item).outlineStyle)).toBe('none');
+    await page.mouse.wheel(0, 5);
+    await expect(panel(page).getByRole('heading', { name: 'Cockpit' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel(page).getByRole('heading', { name: featuredLabel('overview') })).toBeVisible();
+  });
+
+  test('a clicked node stays in the panel until the step changes', async ({ page }) => {
+    await page.goto('/homelab');
+    await node(page, 'cockpit').click();
+    await scrollToStep(page, 'media');
+    await expect(panel(page).getByRole('heading', { name: featuredLabel('media') })).toBeVisible();
+    await expect(panel(page).getByRole('heading', { name: 'Cockpit' })).toBeHidden();
+  });
+
+  test('following the steps moves no focus and announces nothing', async ({ page }) => {
+    await page.goto('/homelab');
+    await node(page, 'ssh').focus();
+    await scrollToStep(page, 'media');
+    await expect(panel(page).getByRole('heading', { name: 'Jellyfin' })).toBeVisible();
+    await expect(node(page, 'ssh')).toBeFocused();
+    // Only a live region is read out by itself, and the panel is not one.
+    await expect(page.getByRole('status')).toBeEmpty();
+    expect(await panel(page).evaluate((element) => element.closest('[aria-live], [role=status], [role=alert]'))).toBeNull();
+  });
+
+  test('choosing a node is announced and keeps the focus on it', async ({ page }) => {
+    await page.goto('/homelab');
+    await node(page, 'ssh').focus();
+    await page.keyboard.press('Enter');
+    await expect(node(page, 'ssh')).toBeFocused();
+    await expect(page.getByRole('status')).toContainText('Root login is disabled');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('status')).toBeEmpty();
+    await expect(node(page, 'ssh')).toBeFocused();
+  });
+
+  test('resizing an open panel to a wide window leaves the story visible', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/homelab');
+    await node(page, 'cockpit').click();
+    await page.setViewportSize(WIDE);
+    await expect(page.locator('.steps')).toBeVisible();
+    await expect(page.getByRole('region', { name: featuredLabel('overview'), exact: true })).toBeVisible();
+  });
+});
+
+for (const [width, height] of [[375, 667], [375, 800], [820, 1180], [1280, 720], [1440, 900], [1920, 1080], [2560, 1440]]) {
+  test(`exactly one step is current everywhere at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/homelab');
+    await expect(diagram(page)).toHaveAttribute('data-step', 'overview');
+    for (const { id } of homelab.steps) {
+      await page.evaluate((hash) => (location.hash = hash), id);
+      await expect(diagram(page)).toHaveAttribute('data-step', id);
+      await expect(page.locator('section.is-current')).toHaveCount(1);
+      await expect(page.locator(`#${id}`)).toHaveClass(/is-current/);
+      await expect(page.locator(`#${id} h2`)).toBeInViewport();
+    }
+  });
+}
+
+for (const [width, height] of [[1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
+  test(`the diagram starts level with the title at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/homelab');
+    const title = (await page.locator('h1').boundingBox())!;
+    const top = (await node(page, 'internet').locator('rect').boundingBox())!.y;
+    expect(top).toBeGreaterThanOrEqual(title.y);
+    expect(top).toBeLessThanOrEqual(title.y + 20);
+  });
+}
+
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE });
 
@@ -172,6 +313,21 @@ test.describe('on a phone', () => {
     await expect(step.getByRole('button', { name: 'Unbound' })).toBeFocused();
   });
 
+  test('the panel is as tall as its text and leaves the diagram free', async ({ page }) => {
+    await page.goto('/homelab');
+    await scrollToStep(page, 'operations');
+    const step = page.locator('#operations');
+    await step.getByRole('button', { name: 'Cockpit' }).click();
+    const short = (await panel(page).boundingBox())!;
+    expect(short.height).toBeLessThan(PHONE.height / 4);
+    expect(short.y + short.height).toBe(PHONE.height);
+    await page.keyboard.press('Escape');
+    await step.getByRole('button', { name: 'Disk watchdog' }).click();
+    const long = (await panel(page).boundingBox())!;
+    const drawing = (await diagram(page).boundingBox())!;
+    expect(long.y).toBeGreaterThanOrEqual(drawing.y + drawing.height);
+  });
+
   test('the page does not scroll sideways', async ({ page }) => {
     await page.goto('/homelab');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
@@ -181,6 +337,24 @@ test.describe('on a phone', () => {
 for (const [name, viewport] of [['desktop', DESKTOP], ['phone', PHONE]] as const) {
   test.describe(`${name} drawing`, () => {
     test.use({ viewport });
+
+    test(`the ${name} legend explains solid and dashed lines`, async ({ page }) => {
+      await page.goto('/homelab');
+      const legend = diagram(page).locator('.legend');
+      await expect(legend).toContainText('Physical link');
+      await expect(legend).toContainText('Logical link');
+      const dash = (id: string) =>
+        link(page, id).locator('path').evaluate((path) => getComputedStyle(path).strokeDasharray);
+      expect(await dash('server-storage')).toBe('none');
+      expect(await dash('router-lan')).toBe('none');
+      expect(await dash('phone-tailscale')).not.toBe('none');
+      expect(await dash('jarvis-workstation')).not.toBe('none');
+      const fits = await legend.evaluate((item) => {
+        const [inner, outer] = [item.getBoundingClientRect(), item.closest('svg')!.getBoundingClientRect()];
+        return inner.right <= outer.right && inner.bottom <= outer.bottom;
+      });
+      expect(fits).toBe(true);
+    });
 
     test(`every ${name} label fits inside its shape`, async ({ page }) => {
       await page.goto('/homelab');
@@ -242,6 +416,10 @@ test('homelab posts are cards below the diagram @drafts', async ({ page }) => {
   await expect(card).toContainText('10 January 2026');
   const lastStep = (await page.locator('#threat-model').boundingBox())!;
   expect((await card.boundingBox())!.y).toBeGreaterThanOrEqual(lastStep.y + lastStep.height);
+  // The link under the introduction leads to them.
+  await page.getByRole('link', { name: 'Homelab posts' }).click();
+  await expect(page.getByRole('heading', { name: 'Homelab posts' })).toBeInViewport();
+  await expect(card).toBeInViewport();
 });
 
 test('homelab post uses the reading layout @drafts', async ({ page }) => {
@@ -256,6 +434,7 @@ test('draft homelab posts have no page and leave no empty heading @prod', async 
   await page.goto('/homelab');
   const cards = await page.getByRole('article').count();
   await expect(page.getByRole('heading', { name: 'Homelab posts' })).toHaveCount(cards > 0 ? 1 : 0);
+  await expect(page.getByRole('link', { name: 'Homelab posts' })).toHaveCount(cards > 0 ? 1 : 0);
 });
 
 for (const path of ['/homelab', POST]) {

@@ -1,10 +1,16 @@
 // Highlights the part of the homelab diagram that the step on screen is about.
-// Used on /homelab. What each step highlights is in its data-nodes and data-links.
+// Used on /homelab. What each step highlights is in its data attributes.
+import { followStep } from './diagram-panel.js';
 
 const diagrams = document.querySelectorAll('svg[data-diagram]');
 const steps = document.querySelectorAll('[data-step-id]');
 
+let current;
+
 function show(step) {
+  if (step === current) return;
+  current = step;
+  for (const other of steps) other.classList.toggle('is-current', other === step);
   const wanted = new Set([...step.dataset.nodes.split(' '), ...step.dataset.links.split(' ')]);
   for (const diagram of diagrams) {
     diagram.dataset.step = step.dataset.stepId;
@@ -16,6 +22,7 @@ function show(step) {
       item.classList.toggle('is-dim', !inFocus);
     }
   }
+  followStep(step.dataset.featured);
 }
 
 // A link such as /homelab#jarvis must be right at once, before any scrolling.

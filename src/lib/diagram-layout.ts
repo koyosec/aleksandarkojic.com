@@ -6,19 +6,32 @@ import type { Diagram, DiagramLink, DiagramNode, Point, ServiceGroup } from './d
 export type { Point };
 export type Box = { left: number; right: number; top: number; bottom: number };
 /** `ids` holds every link that this line stands for; the small drawing merges some. */
-export type Line = { ids: string[]; from: string; to: string; label: string; labelAt?: Point; points: Point[] };
+export type Line = {
+  ids: string[];
+  from: string;
+  to: string;
+  label: string;
+  kind: DiagramLink['kind'];
+  labelAt?: Point;
+  points: Point[];
+};
 export type Layout = {
   width: number;
   height: number;
   nodes: { node: DiagramNode; box: Box }[];
   groups: { group: ServiceGroup; box: Box }[];
   links: Line[];
+  /** Where the explanation of solid and dashed lines is drawn. */
+  legend: Box;
 };
 
 const DEVICE = { width: 124, height: 50 };
 const SERVICE = { width: 138, height: 34 };
 const SMALL_DEVICE = { width: 100, height: 44 };
 const SMALL_SERVER = { width: 100, height: 100 };
+// Corners that the nodes leave free.
+const LEGEND: Box = { left: 44, right: 168, top: 632, bottom: 676 };
+const SMALL_LEGEND: Box = { left: 256, right: 360, top: 206, bottom: 246 };
 // Space around the contents of a box. The top is larger to fit a title.
 const GROUP_PADDING = { side: 10, top: 26 };
 const HOST_PADDING = { side: 14, top: 36 };
@@ -86,10 +99,11 @@ export function largeLayout(d: Diagram): Layout {
     from: link.from,
     to: link.to,
     label: link.label,
+    kind: link.kind,
     labelAt: link.labelAt,
     points: route(boxOf(link.from), boxOf(link.to), link.via),
   }));
-  return { ...canvasFor(nodes), nodes, groups: groups.map(({ group, box }) => ({ group, box })), links };
+  return { ...canvasFor(nodes), nodes, groups: groups.map(({ group, box }) => ({ group, box })), links, legend: LEGEND };
 }
 
 export function smallLayout(d: Diagram): Layout {
@@ -113,9 +127,11 @@ export function smallLayout(d: Diagram): Layout {
   const links = [...merged.values()].map((same) => {
     const [from, to] = [deviceOf(same[0].from), deviceOf(same[0].to)];
     const points = route(boxOf(from), boxOf(to), same[0].smallVia);
-    return { ids: same.map(({ id }) => id), from, to, label: same[0].label, points };
+    // One cable is enough to make the line between two devices a real one.
+    const kind = same.some((link) => link.kind === 'physical') ? ('physical' as const) : ('logical' as const);
+    return { ids: same.map(({ id }) => id), from, to, label: same[0].label, kind, points };
   });
-  return { ...canvasFor(nodes), nodes, groups: [], links };
+  return { ...canvasFor(nodes), nodes, groups: [], links, legend: SMALL_LEGEND };
 }
 
 // 2 leaves room for the borders of the outermost boxes.

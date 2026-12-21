@@ -19,7 +19,13 @@ const areas = homelab.groups
 ---
 
 {/* scroll-focus.js reads from here what to highlight, so it needs no copy of the data. */}
-<section id={step.id} data-step-id={step.id} data-nodes={step.nodes.join(' ')} data-links={step.links.join(' ')}>
+<section
+  id={step.id}
+  data-step-id={step.id}
+  data-featured={step.featured}
+  data-nodes={step.nodes.join(' ')}
+  data-links={step.links.join(' ')}
+>
   <h2>{step.title}</h2>
   {step.paragraphs.map((text) => <p>{text}</p>)}
   <dl class="services">
@@ -40,12 +46,16 @@ const areas = homelab.groups
   section {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     gap: var(--space-4);
-    min-height: 60svh;
-    padding-block: var(--space-5);
-    /* On a phone the diagram covers the top of the screen. */
-    scroll-margin-top: var(--view-height);
+    padding-block: clamp(2rem, 7svh, 5rem);
+    /* A link to a step puts it here: below the diagram on a phone, and above the
+       line at 60% where scroll-focus.js looks for the current step. */
+    scroll-margin-top: max(var(--view-height), 45svh);
+    transition: color var(--dur-base);
+  }
+  /* Several steps fit on one screen, so the others step back. */
+  :global(.is-live) section:not(.is-current) {
+    color: var(--color-text-muted);
   }
   h2 {
     font-size: var(--text-xl);
@@ -80,10 +90,11 @@ const areas = homelab.groups
   dd :global(button:hover) {
     border-color: var(--color-accent);
   }
-  @media (min-width: 72rem) {
-    section {
-      min-height: 75vh;
-      scroll-margin-top: 0;
+  @media (min-width: 80rem) {
+    /* Keeps the second step below that line on a tall screen, where otherwise
+       the page would open with the wrong step. */
+    section:first-child {
+      min-height: calc(62svh - var(--intro-height));
     }
     /* Here the diagram shows the services itself, once it can highlight them. */
     :global(.is-live) .services {

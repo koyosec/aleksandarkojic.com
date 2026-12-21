@@ -12,10 +12,10 @@ function smallDiagram(): Diagram {
       { id: 'web', label: 'Web', x: 3, y: 3, why: 'Serves pages.', parent: 'server', group: 'apps' },
     ],
     groups: [{ id: 'apps', label: 'Apps' }],
-    links: [{ id: 'phone-web', from: 'phone', to: 'web', label: 'HTTPS' }],
+    links: [{ id: 'phone-web', from: 'phone', to: 'web', label: 'HTTPS', kind: 'logical' }],
     steps: [
-      { id: 'overview', title: 'All', paragraphs: ['Everything.'], nodes: ['server', 'phone', 'web'], links: ['phone-web'] },
-      { id: 'visit', title: 'A visit', paragraphs: ['One visit.'], nodes: ['server', 'phone', 'web'], links: ['phone-web'] },
+      { id: 'overview', title: 'All', paragraphs: ['Everything.'], featured: 'server', nodes: ['server', 'phone', 'web'], links: ['phone-web'] },
+      { id: 'visit', title: 'A visit', paragraphs: ['One visit.'], featured: 'server', nodes: ['server', 'phone', 'web'], links: ['phone-web'] },
     ],
     miniNodeIds: ['server', 'phone'],
   };
@@ -36,6 +36,16 @@ describe('validateDiagram', () => {
     ['two steps with the same id', (d) => d.steps.push({ ...d.steps[1] }), ['duplicate', 'visit']],
     ['a step with an unknown node', (d) => d.steps[1].nodes.push('ghost'), ['visit', 'ghost']],
     ['a step with an unknown link', (d) => d.steps[1].links.push('nope'), ['visit', 'nope']],
+    ['a featured node that does not exist', (d) => (d.steps[1].featured = 'ghost'), ['visit', 'features', 'ghost']],
+    [
+      'a featured node that the step does not highlight',
+      (d) => {
+        d.steps[1].featured = 'phone';
+        d.steps[1].nodes = ['server', 'web'];
+        d.steps.push({ ...d.steps[1], id: 'call', featured: 'phone', nodes: ['phone'] });
+      },
+      ['visit', 'features', 'phone'],
+    ],
     ['a node without a label', (d) => (d.nodes[1].label = ''), ['phone', 'label']],
     ['a group with a blank label', (d) => (d.groups[0].label = ' '), ['apps', 'label']],
     ['a link without a label', (d) => (d.links[0].label = ''), ['phone-web', 'label']],
@@ -84,7 +94,7 @@ describe('focusFor', () => {
 
 describe('describeDiagram', () => {
   test('puts every node and link into words', () => {
-    expect(describeDiagram(smallDiagram())).toBe('Devices: Server, Phone. Running on Server: Web. Links: Phone to Web, HTTPS.');
+    expect(describeDiagram(smallDiagram())).toBe('Devices: Server, Phone. Running on Server: Web. Logical links: Phone to Web, HTTPS.');
   });
 });
 
@@ -122,9 +132,30 @@ describe('the homelab data', () => {
     );
   });
 
+  test('features one node in every step', () => {
+    expect(Object.fromEntries(homelab.steps.map((step) => [step.id, step.featured]))).toEqual({
+      overview: 'server',
+      dns: 'unbound',
+      'remote-access': 'tailscale',
+      storage: 'storage',
+      media: 'jellyfin',
+      jarvis: 'jarvis',
+      operations: 'disk-watchdog',
+      'threat-model': 'docker-guard',
+    });
+  });
+
+  test('marks cables, fiber and Wi-Fi as physical and the rest as logical', () => {
+    const physical = homelab.links.filter((link) => link.kind === 'physical').map((link) => link.id);
+    expect(physical.toSorted()).toEqual([
+      'internet-router', 'router-lan', 'router-switch', 'server-storage',
+      'switch-lan', 'switch-server', 'switch-workstation',
+    ]);
+  });
+
   test('streams to the TV over Wi-Fi, not through its own cable', () => {
     const wifi = homelab.links.find((link) => link.id === 'router-lan');
-    expect(wifi).toEqual({ id: 'router-lan', from: 'router', to: 'lan', label: 'Wi-Fi' });
+    expect(wifi).toEqual({ id: 'router-lan', from: 'router', to: 'lan', label: 'Wi-Fi', kind: 'physical' });
     expect(focusFor('media', homelab)).toEqual({
       nodes: new Set(['server', 'storage', 'jellyfin', 'lan', 'router', 'switch']),
       links: new Set([

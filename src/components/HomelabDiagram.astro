@@ -25,12 +25,13 @@ const path = (points: number[][]) => `M${points.map((point) => point.join(' ')).
 ---
 
 {
-  drawings.map(({ name, width, height, layers: [hosts, others], groups, links }) => (
+  drawings.map(({ name, width, height, layers: [hosts, others], groups, links, legend }) => (
     <svg
       class={name}
       data-diagram={name}
       data-step="overview"
       viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="xMidYMin"
       role="group"
       aria-label="Homelab diagram"
       aria-describedby="diagram-description"
@@ -51,7 +52,7 @@ const path = (points: number[][]) => `M${points.map((point) => point.join(' ')).
         const spot = labelSpot(line);
         const rows = splitLabel(line.label, 16);
         return (
-          <g class="link" data-link={line.ids.join(' ')} aria-hidden="true">
+          <g class:list={['link', line.kind]} data-link={line.ids.join(' ')} aria-hidden="true">
             <path d={path(line.points)} />
             {name === 'large' && (
               <text text-anchor={spot.beside ? 'start' : 'middle'}>
@@ -65,6 +66,17 @@ const path = (points: number[][]) => `M${points.map((point) => point.join(' ')).
           </g>
         );
       })}
+      <g class="legend" aria-hidden="true">
+        {['Physical link', 'Logical link'].map((text, i) => {
+          const y = legend.top + (legend.bottom - legend.top) * (0.25 + i * 0.5);
+          return (
+            <g class={i === 0 ? 'physical' : 'logical'}>
+              <path d={`M${legend.left} ${y}h20`} />
+              <text x={legend.left + 27} y={y + 4}>{text}</text>
+            </g>
+          );
+        })}
+      </g>
       {others.map(({ node, box }) => {
         const rows = splitLabel(node.label, node.parent ? 99 : 13);
         const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];

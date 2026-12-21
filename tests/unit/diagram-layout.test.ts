@@ -29,9 +29,9 @@ function example(): Diagram {
     ],
     groups: [{ id: 'apps', label: 'Apps' }],
     links: [
-      { id: 'phone-web', from: 'phone', to: 'web', label: 'HTTPS' },
-      { id: 'phone-mail', from: 'phone', to: 'mail', label: 'IMAP', via: [[100, 160]] },
-      { id: 'web-mail', from: 'web', to: 'mail', label: 'Alerts' },
+      { id: 'phone-web', from: 'phone', to: 'web', label: 'HTTPS', kind: 'logical' },
+      { id: 'phone-mail', from: 'phone', to: 'mail', label: 'IMAP', kind: 'physical', via: [[100, 160]] },
+      { id: 'web-mail', from: 'web', to: 'mail', label: 'Alerts', kind: 'logical' },
     ],
     steps: [],
     miniNodeIds: [],
@@ -82,6 +82,15 @@ describe('smallLayout', () => {
       [box(layout, 'phone').right, 50],
       [box(layout, 'server').left, 50],
     ]);
+  });
+});
+
+describe('the kind of a line', () => {
+  test('is the kind of its link in the large drawing', () => {
+    expect(largeLayout(example()).links.map(({ kind }) => kind)).toEqual(['logical', 'physical', 'logical']);
+  });
+  test('is physical in the small drawing when one of its links is', () => {
+    expect(smallLayout(example()).links.map(({ kind }) => kind)).toEqual(['physical']);
   });
 });
 
@@ -168,9 +177,23 @@ describe.each([
     expect(crossings).toEqual([]);
   });
 
+  test('has a free spot for the legend', () => {
+    const { legend } = layout;
+    expect(layout.nodes.filter(({ box: b }) => overlap(b, legend)).map(({ node }) => node.id)).toEqual([]);
+    const crossing = layout.links.filter(({ points }) =>
+      points.slice(1).some(([x, y], i) => {
+        const [px, py] = points[i];
+        const line = { left: Math.min(x, px), right: Math.max(x, px), top: Math.min(y, py), bottom: Math.max(y, py) };
+        return line.left < legend.right && line.right > legend.left && line.top < legend.bottom && line.bottom > legend.top;
+      }),
+    );
+    expect(crossing.map(({ ids }) => ids[0])).toEqual([]);
+  });
+
   test('stays inside its canvas', () => {
     const canvas = { left: 0, top: 0, right: layout.width, bottom: layout.height };
     expect(layout.nodes.filter(({ box: b }) => !inside(b, canvas)).map(({ node }) => node.id)).toEqual([]);
+    expect(inside(layout.legend, canvas)).toBe(true);
   });
 });
 

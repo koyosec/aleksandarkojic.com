@@ -25,6 +25,8 @@ export type DiagramLink = {
   from: string;
   to: string;
   label: string;
+  /** A cable, fiber or Wi-Fi is physical. What travels over them is logical. */
+  kind: 'physical' | 'logical';
   /** Points the line passes through, to lead it around other shapes. */
   via?: Point[];
   /** The same for the small drawing. */
@@ -32,7 +34,15 @@ export type DiagramLink = {
   /** The centre of the label, when the automatic place is a bad one. */
   labelAt?: Point;
 };
-export type StoryStep = { id: string; title: string; paragraphs: string[]; nodes: string[]; links: string[] };
+export type StoryStep = {
+  id: string;
+  title: string;
+  paragraphs: string[];
+  /** The node whose texts wide screens show next to this step. */
+  featured: string;
+  nodes: string[];
+  links: string[];
+};
 export type Diagram = {
   nodes: DiagramNode[];
   groups: ServiceGroup[];
@@ -96,6 +106,10 @@ export function validateDiagram(d: Diagram): string[] {
     for (const id of step.links) {
       if (!linkIds.has(id)) errors.push(`step "${step.id}" lists an unknown link "${id}"`);
     }
+    if (!nodes.has(step.featured)) errors.push(`step "${step.id}" features an unknown node "${step.featured}"`);
+    else if (!step.nodes.includes(step.featured)) {
+      errors.push(`step "${step.id}" features "${step.featured}", which is not in its nodes`);
+    }
   }
 
   // The overview lists everything, so it cannot show that a node was forgotten.
@@ -125,7 +139,11 @@ export function describeDiagram(d: Diagram): string {
     const services = d.nodes.filter((node) => node.parent === device.id);
     if (services.length > 0) sentences.push(`Running on ${device.label}: ${services.map(({ label }) => label).join(', ')}.`);
   }
-  const links = d.links.map(({ from, to, label }) => `${labelOf(from)} to ${labelOf(to)}, ${label}`);
-  sentences.push(`Links: ${links.join('; ')}.`);
+  for (const [kind, name] of [['physical', 'Physical links'], ['logical', 'Logical links']]) {
+    const links = d.links
+      .filter((link) => link.kind === kind)
+      .map(({ from, to, label }) => `${labelOf(from)} to ${labelOf(to)}, ${label}`);
+    if (links.length > 0) sentences.push(`${name}: ${links.join('; ')}.`);
+  }
   return sentences.join(' ');
 }

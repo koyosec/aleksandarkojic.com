@@ -37,6 +37,8 @@
      and tables get more room, because breaking them up is worse. */
   --width-text: 35rem;
   --width-page: 48rem;
+  /* The homelab page, where the diagram needs all the room it can get. */
+  --width-wide: 128rem;
 
   --radius: 6px;
 

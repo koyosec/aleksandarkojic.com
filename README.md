@@ -63,15 +63,16 @@ Everything the diagram shows is in `src/data/homelab.ts`. Every item has an
 
 - **Add a device:** add it to `devices` with a `label`, a position (`x`, `y`) and `why` it exists. `broke` (what went wrong) and `change` (what I would do differently) are optional.
 - **Add a service:** add it to `services` with the same fields, plus `parent`, the device it runs on, and `group`, the area it is drawn in. For a new area, add it to `groups` first.
-- **Add a link:** add it to `links` with `from`, `to` and a `label`.
-- **Add a step:** add it to `steps` with a `title`, the text in `paragraphs`, and the `nodes` and `links` it highlights.
+- **Add a link:** add it to `links` with `from`, `to`, a `label` and a `kind`: `physical` for cables, fiber and Wi-Fi (a solid line), `logical` for what travels over them (a dashed line).
+- **Add a step:** add it to `steps` with a `title`, the text in `paragraphs`, the `nodes` and `links` it highlights, and `featured`, the one of those nodes whose texts wide screens show next to the step.
 
-There are two drawings. Wide screens get the large one with everything, and
-phones get a small one with the devices only, where the services are a list
+There are two drawings. Screens from 1280px get the large one with everything, and
+smaller ones get a small one with the devices only, where the services are a list
 under each step. In the data:
 
 - `x` and `y` are the centre of a shape in the large drawing, and `small` is the same for the small one. The server's box and the areas in it grow around their services.
 - A link is a straight line when its two shapes face each other. Otherwise give it `via`, the points where it turns (`smallVia` in the small drawing).
+- The legend sits in a corner that the shapes leave free. Its place is in `src/lib/diagram-layout.ts`.
 - A link's label sits by its longest part. `labelAt` moves it when that spot is taken.
 
 Every device and service must be in at least one step besides `overview`, which

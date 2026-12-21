@@ -23,18 +23,19 @@ const posts = sortNewestFirst(published, (entry) => entry.data.date);
       <h1>Homelab</h1>
       <p>What runs in my home network, why it is there, and what broke along the way.</p>
       <p class="hint">Scroll to follow the story, or select any part of the diagram to read about it.</p>
+      {posts.length > 0 && <p><a href="#posts">Homelab posts <span aria-hidden="true">↓</span></a></p>}
     </header>
     <div class="view">
       <HomelabDiagram />
-      <DiagramPanel />
     </div>
+    <DiagramPanel />
     <div class="steps">
       {homelab.steps.map((step) => <HomelabStep step={step} />)}
     </div>
   </div>
   {
     posts.length > 0 && (
-      <section class="posts">
+      <section id="posts" class="posts">
         <h2>Homelab posts</h2>
         <div class="cards">
           {posts.map(({ id, data }) => (
@@ -48,20 +49,32 @@ const posts = sortNewestFirst(published, (entry) => entry.data.date);
 
 <script>
   import '../../scripts/scroll-focus.js';
-  import '../../scripts/diagram-panel.js';
 </script>
 
 <style>
   .story,
   .posts {
-    max-width: 84rem;
+    max-width: var(--width-wide);
     margin-inline: auto;
     padding-inline: var(--space-5);
   }
   .story {
     /* 70vw is about the height of the small drawing at full width. */
     --view-height: min(46svh, 70vw, 24rem);
-    padding-bottom: var(--space-7);
+    /* From 80rem: where the diagram stays while the story scrolls. */
+    --view-top: var(--space-5);
+    /* Lines the diagram up with the capitals of the title, not the space above. */
+    --title-gap: 2rem;
+    /* About how far down the first step starts. HomelabStep.astro needs it. */
+    --intro-height: 22rem;
+  }
+  /* Without posts there is no link to them, so the introduction is shorter. */
+  .story:last-child {
+    --intro-height: 19rem;
+  }
+  /* And the last step still has to get up to the reading line. */
+  .story:last-child .steps {
+    padding-bottom: 25svh;
   }
   header {
     display: grid;
@@ -95,7 +108,7 @@ const posts = sortNewestFirst(published, (entry) => entry.data.date);
     max-width: var(--width-text);
   }
   .posts {
-    padding-block: var(--space-7) var(--space-8);
+    padding-block: var(--space-6) var(--space-7);
   }
   .cards {
     display: grid;
@@ -103,20 +116,40 @@ const posts = sortNewestFirst(published, (entry) => entry.data.date);
     gap: var(--space-5);
     margin-top: var(--space-5);
   }
-  @media (min-width: 72rem) {
+  @media (min-width: 80rem) {
     .story {
       display: grid;
       grid-template-columns: 21rem minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
       column-gap: var(--space-6);
     }
     .view {
       grid-area: 1 / 2 / span 2;
       align-self: start;
-      top: var(--space-5);
-      height: calc(100vh - 2 * var(--space-5));
-      margin: 0;
+      top: var(--view-top);
+      height: auto;
+      margin: var(--title-gap) 0 0;
       padding: 0;
       border: 0;
+    }
+  }
+  /* Tall enough to leave the diagram where it is when scrolling starts. */
+  @media (min-width: 80rem) and (min-height: 50rem) {
+    .story {
+      --view-top: 6.8rem;
+    }
+  }
+  /* The panel takes the place of the story. Hidden this way the story keeps its
+     height, so the page does not jump. */
+  @media (min-width: 80rem) and (max-width: 102.49rem) {
+    .has-panel > :is(header, .steps) {
+      visibility: hidden;
+    }
+  }
+  @media (min-width: 102.5rem) {
+    .story {
+      --side: clamp(20rem, 19.5vw, 26rem);
+      grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
     }
   }
 </style>
