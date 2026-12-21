@@ -1,0 +1,122 @@
+---
+import { getCollection } from 'astro:content';
+import Card from '../../components/Card.astro';
+import DiagramPanel from '../../components/DiagramPanel.astro';
+import HomelabDiagram from '../../components/HomelabDiagram.astro';
+import HomelabStep from '../../components/HomelabStep.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { homelab } from '../../data/homelab';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { filterPublished, formatDate, sortNewestFirst } from '../../lib/content';
+
+const published = filterPublished(await getCollection('homelab'), import.meta.env.INCLUDE_DRAFTS === 'true');
+const posts = sortNewestFirst(published, (entry) => entry.data.date);
+---
+
+<BaseLayout
+  title="Homelab | Aleksandar Kojić"
+  description="The home network of Aleksandar Kojić: what runs in it, why, and what broke."
+>
+  <PageHeader slot="header" wide />
+  <div class="story">
+    <header>
+      <h1>Homelab</h1>
+      <p>What runs in my home network, why it is there, and what broke along the way.</p>
+      <p class="hint">Scroll to follow the story, or select any part of the diagram to read about it.</p>
+    </header>
+    <div class="view">
+      <HomelabDiagram />
+      <DiagramPanel />
+    </div>
+    <div class="steps">
+      {homelab.steps.map((step) => <HomelabStep step={step} />)}
+    </div>
+  </div>
+  {
+    posts.length > 0 && (
+      <section class="posts">
+        <h2>Homelab posts</h2>
+        <div class="cards">
+          {posts.map(({ id, data }) => (
+            <Card href={`/homelab/${id}`} title={data.title} summary={data.summary} meta={formatDate(data.date)} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<script>
+  import '../../scripts/scroll-focus.js';
+  import '../../scripts/diagram-panel.js';
+</script>
+
+<style>
+  .story,
+  .posts {
+    max-width: 84rem;
+    margin-inline: auto;
+    padding-inline: var(--space-5);
+  }
+  .story {
+    /* 70vw is about the height of the small drawing at full width. */
+    --view-height: min(46svh, 70vw, 24rem);
+    padding-bottom: var(--space-7);
+  }
+  header {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--width-text);
+    padding-block: var(--space-5);
+  }
+  h1 {
+    font-size: var(--text-2xl);
+  }
+  .hint {
+    color: var(--color-text-muted);
+  }
+  /* Without JavaScript the diagram does not react to anything. */
+  @media (scripting: none) {
+    .hint {
+      display: none;
+    }
+  }
+  .view {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: var(--view-height);
+    margin-inline: calc(-1 * var(--space-5));
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg);
+  }
+  .steps {
+    max-width: var(--width-text);
+  }
+  .posts {
+    padding-block: var(--space-7) var(--space-8);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-5);
+    margin-top: var(--space-5);
+  }
+  @media (min-width: 72rem) {
+    .story {
+      display: grid;
+      grid-template-columns: 21rem minmax(0, 1fr);
+      column-gap: var(--space-6);
+    }
+    .view {
+      grid-area: 1 / 2 / span 2;
+      align-self: start;
+      top: var(--space-5);
+      height: calc(100vh - 2 * var(--space-5));
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+  }
+</style>

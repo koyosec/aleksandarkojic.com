@@ -1,0 +1,87 @@
+---
+// The homelab diagram, drawn while the site is built. It is drawn twice, and CSS
+// shows the one that fits the screen: 26 labels cannot be read on a phone.
+// scroll-focus.js highlights parts of it, diagram-panel.js opens its nodes.
+import '../styles/diagram.css';
+import { homelab } from '../data/homelab';
+import { describeDiagram } from '../lib/diagram';
+import { labelSpot, largeLayout, smallLayout, splitLabel } from '../lib/diagram-layout';
+
+const LINE_HEIGHT = 17;
+const drawings = [
+  { name: 'large', layout: largeLayout(homelab) },
+  { name: 'small', layout: smallLayout(homelab) },
+].map(({ name, layout }) => {
+  // A device with services is a big box with everything else on top of it, and
+  // SVG has no z-index: what comes first in the code is at the back.
+  const isHost = (id: string) => layout.nodes.some(({ node }) => node.parent === id);
+  return {
+    name,
+    ...layout,
+    layers: [layout.nodes.filter(({ node }) => isHost(node.id)), layout.nodes.filter(({ node }) => !isHost(node.id))],
+  };
+});
+const path = (points: number[][]) => `M${points.map((point) => point.join(' ')).join('L')}`;
+---
+
+{
+  drawings.map(({ name, width, height, layers: [hosts, others], groups, links }) => (
+    <svg
+      class={name}
+      data-diagram={name}
+      data-step="overview"
+      viewBox={`0 0 ${width} ${height}`}
+      role="group"
+      aria-label="Homelab diagram"
+      aria-describedby="diagram-description"
+    >
+      {hosts.map(({ node, box }) => (
+        <g class="node host" data-node={node.id} tabindex="0" role="button" aria-label={node.label}>
+          <rect x={box.left} y={box.top} width={box.right - box.left} height={box.bottom - box.top} rx="10" />
+          <text x={box.left + 14} y={box.top + 24}>{node.label}</text>
+        </g>
+      ))}
+      {groups.map(({ group, box }) => (
+        <g class="group" aria-hidden="true">
+          <rect x={box.left} y={box.top} width={box.right - box.left} height={box.bottom - box.top} rx="6" />
+          <text x={box.left + 10} y={box.top + 18}>{group.label}</text>
+        </g>
+      ))}
+      {links.map((line) => {
+        const spot = labelSpot(line);
+        const rows = splitLabel(line.label, 16);
+        return (
+          <g class="link" data-link={line.ids.join(' ')} aria-hidden="true">
+            <path d={path(line.points)} />
+            {name === 'large' && (
+              <text text-anchor={spot.beside ? 'start' : 'middle'}>
+                {rows.map((row, i) => (
+                  <tspan x={spot.x} y={spot.y + 4 + (i - (spot.beside || line.labelAt ? (rows.length - 1) / 2 : rows.length - 1)) * 15}>
+                    {row}
+                  </tspan>
+                ))}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {others.map(({ node, box }) => {
+        const rows = splitLabel(node.label, node.parent ? 99 : 13);
+        const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+        return (
+          <g class:list={['node', node.parent ? 'service' : 'device']} data-node={node.id} tabindex="0" role="button" aria-label={node.label}>
+            <rect x={box.left} y={box.top} width={box.right - box.left} height={box.bottom - box.top} rx="6" />
+            <text text-anchor="middle">
+              {rows.map((row, i) => (
+                <tspan x={x} y={y + 5 + (i - (rows.length - 1) / 2) * LINE_HEIGHT}>
+                  {row}
+                </tspan>
+              ))}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  ))
+}
+<p id="diagram-description" hidden>{describeDiagram(homelab)}</p>

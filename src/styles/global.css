@@ -73,6 +73,11 @@ h3 {
   text-wrap: balance;
 }
 
+/* Keeps a single word from ending up alone on the last line. */
+p {
+  text-wrap: pretty;
+}
+
 a {
   color: var(--color-accent);
   text-underline-offset: 0.2em;

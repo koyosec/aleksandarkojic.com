@@ -1,0 +1,81 @@
+---
+// The box with the texts of one diagram node. All texts are in the page from the
+// start, hidden, and diagram-panel.js shows the one that was asked for.
+import { homelab } from '../data/homelab';
+---
+
+<div class="panel" role="dialog" tabindex="-1" hidden>
+  {
+    homelab.nodes.map(({ id, label, why, broke, change }) => (
+      <div data-details={id} hidden>
+        <h2 id={`details-${id}`}>{label}</h2>
+        <p>{why}</p>
+        {broke && (
+          <>
+            <h3>What broke</h3>
+            <p>{broke}</p>
+          </>
+        )}
+        {change && (
+          <>
+            <h3>What I would change</h3>
+            <p>{change}</p>
+          </>
+        )}
+      </div>
+    ))
+  }
+  <button type="button">Close</button>
+</div>
+
+<style>
+  .panel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    max-height: 50svh;
+    overflow-y: auto;
+    padding: var(--space-5);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--color-surface);
+    line-height: 1.5;
+  }
+  /* Beside the diagram, exactly over the story, so the diagram stays visible. */
+  @media (min-width: 72rem) {
+    .panel {
+      position: absolute;
+      inset: 0 calc(100% + var(--space-6)) 0 auto;
+      align-content: center;
+      width: 21rem;
+      max-height: none;
+      border-radius: var(--radius);
+    }
+  }
+  h2 {
+    margin-bottom: var(--space-3);
+    /* Keeps a long name clear of the button. */
+    padding-right: var(--space-7);
+    font-size: var(--text-lg);
+  }
+  h3 {
+    margin-top: var(--space-4);
+    font-size: var(--text-base);
+  }
+  button {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius);
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--color-accent);
+  }
+</style>

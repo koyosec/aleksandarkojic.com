@@ -9,6 +9,9 @@
      of the diagram. If everything is violet, nothing stands out. */
   --color-accent: #948fff;
 
+  /* Lines in the diagram. Lighter than borders, because they carry meaning. */
+  --color-line: #65719a;
+
   /* Strings in code. Paler than the accent, so code does not look like links. */
   --color-code-string: #b3c3e6;
 

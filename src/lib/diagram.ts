@@ -1,12 +1,16 @@
 // The shape of the homelab diagram, a check for mistakes in its data, and the
 // lookup of what each story step highlights. The data is in src/data/homelab.ts.
 
+/** x and y on the canvas of a drawing. */
+export type Point = [number, number];
 /** A device, or a service running on one. x and y are the centre of its shape. */
 export type DiagramNode = {
   id: string;
   label: string;
   x: number;
   y: number;
+  /** Devices only: the centre of its shape in the small drawing for phones. */
+  small?: { x: number; y: number };
   why: string;
   broke?: string;
   change?: string;
@@ -16,7 +20,18 @@ export type DiagramNode = {
   group?: string;
 };
 export type ServiceGroup = { id: string; label: string };
-export type DiagramLink = { id: string; from: string; to: string; label: string };
+export type DiagramLink = {
+  id: string;
+  from: string;
+  to: string;
+  label: string;
+  /** Points the line passes through, to lead it around other shapes. */
+  via?: Point[];
+  /** The same for the small drawing. */
+  smallVia?: Point[];
+  /** The centre of the label, when the automatic place is a bad one. */
+  labelAt?: Point;
+};
 export type StoryStep = { id: string; title: string; paragraphs: string[]; nodes: string[]; links: string[] };
 export type Diagram = {
   nodes: DiagramNode[];
@@ -99,4 +114,18 @@ export function validateDiagram(d: Diagram): string[] {
 export function focusFor(stepId: string, d: Diagram): { nodes: Set<string>; links: Set<string> } {
   const step = d.steps.find(({ id }) => id === stepId);
   return { nodes: new Set(step?.nodes), links: new Set(step?.links) };
+}
+
+/** The whole diagram in words, for people who cannot see it. */
+export function describeDiagram(d: Diagram): string {
+  const labelOf = (id: string) => d.nodes.find((node) => node.id === id)?.label ?? id;
+  const devices = d.nodes.filter((node) => !node.parent);
+  const sentences = [`Devices: ${devices.map(({ label }) => label).join(', ')}.`];
+  for (const device of devices) {
+    const services = d.nodes.filter((node) => node.parent === device.id);
+    if (services.length > 0) sentences.push(`Running on ${device.label}: ${services.map(({ label }) => label).join(', ')}.`);
+  }
+  const links = d.links.map(({ from, to, label }) => `${labelOf(from)} to ${labelOf(to)}, ${label}`);
+  sentences.push(`Links: ${links.join('; ')}.`);
+  return sentences.join(' ');
 }

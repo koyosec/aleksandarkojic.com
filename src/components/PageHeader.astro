@@ -1,12 +1,18 @@
 ---
 // Top bar on every page except the home page, which has its own column instead.
+interface Props {
+  /** For pages wider than text, so the header lines up with what is below it. */
+  wide?: boolean;
+}
+
+const { wide = false } = Astro.props;
 const links = [
   { href: '/writeups', label: 'Writeups' },
   { href: '/homelab', label: 'Homelab' },
 ];
 ---
 
-<header>
+<header class:list={{ wide }}>
   <a class="name" href="/">Aleksandar Kojić</a>
   <nav aria-label="Main">
     {
@@ -28,6 +34,9 @@ const links = [
     max-width: 72rem;
     margin-inline: auto;
     padding: var(--space-5);
+  }
+  .wide {
+    max-width: 84rem;
   }
   nav {
     display: flex;

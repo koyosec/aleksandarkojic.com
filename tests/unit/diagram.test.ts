@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { findSensitive } from '../../scripts/opsec.mjs';
 import { homelab } from '../../src/data/homelab';
-import { type Diagram, focusFor, validateDiagram } from '../../src/lib/diagram';
+import { describeDiagram, type Diagram, focusFor, validateDiagram } from '../../src/lib/diagram';
 
 // A small correct diagram. Each test below breaks one thing in a fresh copy.
 function smallDiagram(): Diagram {
@@ -79,6 +79,12 @@ describe('focusFor', () => {
 
   test('returns nothing for an unknown step', () => {
     expect(focusFor('missing', homelab)).toEqual({ nodes: new Set(), links: new Set() });
+  });
+});
+
+describe('describeDiagram', () => {
+  test('puts every node and link into words', () => {
+    expect(describeDiagram(smallDiagram())).toBe('Devices: Server, Phone. Running on Server: Web. Links: Phone to Web, HTTPS.');
   });
 });
 

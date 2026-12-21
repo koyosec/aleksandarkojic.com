@@ -1,0 +1,24 @@
+---
+import { getCollection, render } from 'astro:content';
+import ReadingLayout from '../../layouts/ReadingLayout.astro';
+import { filterPublished, formatDate } from '../../lib/content';
+
+// Astro makes one page for each post returned here.
+export async function getStaticPaths() {
+  const published = filterPublished(await getCollection('homelab'), import.meta.env.INCLUDE_DRAFTS === 'true');
+  return published.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { data } = Astro.props.post;
+const { Content, headings } = await render(Astro.props.post);
+---
+
+<ReadingLayout
+  title={data.title}
+  description={data.summary}
+  meta={[{ label: 'Date', value: formatDate(data.date) }]}
+  tags={[]}
+  headings={headings}
+>
+  <Content />
+</ReadingLayout>

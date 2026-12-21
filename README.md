@@ -66,12 +66,20 @@ Everything the diagram shows is in `src/data/homelab.ts`. Every item has an
 - **Add a link:** add it to `links` with `from`, `to` and a `label`.
 - **Add a step:** add it to `steps` with a `title`, the text in `paragraphs`, and the `nodes` and `links` it highlights.
 
+There are two drawings. Wide screens get the large one with everything, and
+phones get a small one with the devices only, where the services are a list
+under each step. In the data:
+
+- `x` and `y` are the centre of a shape in the large drawing, and `small` is the same for the small one. The server's box and the areas in it grow around their services.
+- A link is a straight line when its two shapes face each other. Otherwise give it `via`, the points where it turns (`smallVia` in the small drawing).
+- A link's label sits by its longest part. `labelAt` moves it when that spot is taken.
+
 Every device and service must be in at least one step besides `overview`, which
 always shows everything. Services in the `ops`, `remote` and `security` groups
 join the steps about those groups by themselves.
 
 Then run `npm test`. It names every broken reference, repeated id, empty label
-and forgotten node. Run `npm run opsec` too, because this file is public.
+and forgotten node, and every shape or line that runs into another one. Run `npm run opsec` too, because this file is public.
 
 ## Security
 
