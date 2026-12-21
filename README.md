@@ -83,6 +83,8 @@ sites there instead of to Pages, and it applies `public/_headers`.
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy` (uploads `dist/`, set in `wrangler.jsonc`)
 - Node version: read from `.node-version`, the same file CI uses
+- The site is served only on `aleksandarkojic.com`; the `workers.dev` and preview addresses are off.
+- Until launch, `X-Robots-Tag: noindex` in `public/_headers` and `public/robots.txt` keep search engines away. Remove both together; a test fails if only one is left.
 
 ## Dependencies and why
 
@@ -91,4 +93,5 @@ The site itself needs only `astro`. The rest is used during development:
 - `typescript` and `@astrojs/check`: type-check `.astro` and `.ts` files. TypeScript stays on 6 because `@astrojs/check` does not support 7 yet.
 - `@types/node`: types for Node.js, used by the tests and scripts.
 - `vitest`: unit tests.
+- `wrangler`: Cloudflare's deploy tool. Listed here so every deploy uses the version in the lockfile, not whatever is newest that day.
 - `@playwright/test`: browser tests, run under the real security headers.

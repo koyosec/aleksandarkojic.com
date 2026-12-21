@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { parseHeadersFile } from '../../src/lib/headers';
 
@@ -26,4 +26,13 @@ test('keeps each path separate and skips comments and blank lines', () => {
     '/*': { 'X-A': 'one: two' },
     '/fonts/*': { 'X-B': 'three' },
   });
+});
+
+// Before launch both keep search engines away. Removing only one of them at
+// launch would leave the site hidden, and nothing else would tell us.
+test('search engines are blocked by both the header and robots.txt, or by neither', () => {
+  const robots = existsSync('public/robots.txt') ? readFileSync('public/robots.txt', 'utf8') : '';
+  const blockedByHeader = /noindex/.test(siteHeaders['X-Robots-Tag'] ?? '');
+  const blockedByRobots = /^Disallow: \/\s*$/m.test(robots);
+  expect(blockedByRobots).toBe(blockedByHeader);
 });
