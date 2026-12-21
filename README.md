@@ -58,7 +58,20 @@ draft: true              # hidden from the site; remove it to publish
 
 ## Edit the diagram
 
-Filled in when the diagram exists.
+Everything the diagram shows is in `src/data/homelab.ts`. Every item has an
+`id` that the others use to refer to it.
+
+- **Add a device:** add it to `devices` with a `label`, a position (`x`, `y`) and `why` it exists. `broke` (what went wrong) and `change` (what I would do differently) are optional.
+- **Add a service:** add it to `services` with the same fields, plus `parent`, the device it runs on, and `group`, the area it is drawn in. For a new area, add it to `groups` first.
+- **Add a link:** add it to `links` with `from`, `to` and a `label`.
+- **Add a step:** add it to `steps` with a `title`, the text in `paragraphs`, and the `nodes` and `links` it highlights.
+
+Every device and service must be in at least one step besides `overview`, which
+always shows everything. Services in the `ops`, `remote` and `security` groups
+join the steps about those groups by themselves.
+
+Then run `npm test`. It names every broken reference, repeated id, empty label
+and forgotten node. Run `npm run opsec` too, because this file is public.
 
 ## Security
 

@@ -1,0 +1,373 @@
+// Everything the homelab diagram shows: devices, the services inside the server,
+// the links between them and the story steps. The README explains how to edit it.
+//
+// This file is public. No addresses, hostnames, usernames, ports or versions.
+import type { Diagram, DiagramLink, DiagramNode, ServiceGroup } from '../lib/diagram';
+
+// Positions are on a canvas about 1000 wide and 920 high.
+const devices: DiagramNode[] = [
+  {
+    id: 'internet',
+    label: 'Internet',
+    x: 120,
+    y: 60,
+    why: 'Everything outside my home network.',
+  },
+  {
+    id: 'router',
+    label: 'ISP router (CGNAT)',
+    x: 120,
+    y: 210,
+    why: 'Connects my home to the internet.',
+    broke: 'The ISP uses CGNAT, so port forwarding is impossible. That is why I reach home through Tailscale.',
+  },
+  {
+    id: 'switch',
+    label: 'Switch',
+    x: 120,
+    y: 360,
+    why: 'Connects the wired devices to each other and to the router.',
+  },
+  {
+    id: 'workstation',
+    label: 'Workstation (Ollama)',
+    x: 120,
+    y: 520,
+    why: 'My main PC for daily use. It also has a local Parrot VM for security labs, and Ollama, which is usually off.',
+    broke: 'Jarvis runs on the server, but its language model runs here. With this PC off, Jarvis has no brain.',
+  },
+  {
+    id: 'lan',
+    label: 'Other LAN devices',
+    x: 120,
+    y: 700,
+    why: 'The TV and the other devices at home.',
+  },
+  {
+    id: 'phone',
+    label: 'Phone',
+    x: 710,
+    y: 60,
+    why: 'Tailscale and Termux let me reach the server from outside, and Telegram is how I talk to Jarvis.',
+  },
+  {
+    id: 'server',
+    label: 'Home server',
+    x: 620,
+    y: 460,
+    why: 'Runs all the services drawn inside it.',
+  },
+  {
+    id: 'storage',
+    label: 'USB storage (2×4 TB)',
+    x: 620,
+    y: 860,
+    why: 'Two USB drives in one dock, for media, shared files and the second copy of the backups.',
+    broke: 'The USB dock dropped more than once. That is why the disk watchdog exists.',
+  },
+];
+
+const groups: ServiceGroup[] = [
+  { id: 'dns', label: 'DNS' },
+  { id: 'remote', label: 'Remote access' },
+  { id: 'media', label: 'Media' },
+  { id: 'files', label: 'File sharing' },
+  { id: 'assistant', label: 'Assistant' },
+  { id: 'security', label: 'Security' },
+  { id: 'ops', label: 'Keeping it running' },
+];
+
+const services: DiagramNode[] = [
+  {
+    id: 'pihole',
+    label: 'Pi-hole',
+    parent: 'server',
+    group: 'dns',
+    x: 530,
+    y: 200,
+    why: 'Blocks ads and trackers by filtering DNS. I set it per device instead of for the whole network, so devices that need their own DNS, such as work machines, are left alone.',
+  },
+  {
+    id: 'unbound',
+    label: 'Unbound',
+    parent: 'server',
+    group: 'dns',
+    x: 360,
+    y: 200,
+    why: 'Looks names up itself, starting from the root servers, instead of handing every query to one public DNS provider. It also checks DNSSEC signatures: I tested it with a deliberately broken domain and it refused to answer.',
+  },
+  {
+    id: 'tailscale',
+    label: 'Tailscale',
+    parent: 'server',
+    group: 'remote',
+    x: 710,
+    y: 200,
+    why: 'The ISP uses CGNAT, so port forwarding is impossible. Tailscale gives my phone an encrypted WireGuard path home. The server is also an exit node, so on public Wi-Fi the phone can send all its traffic through home, with Pi-hole still filtering its DNS.',
+    broke:
+      'With the exit node on, my phone skipped the DNS server I had set: by default Tailscale sends DNS to the exit node instead. One setting on the nameserver fixed it.',
+  },
+  {
+    id: 'ssh',
+    label: 'SSH',
+    parent: 'server',
+    group: 'remote',
+    x: 880,
+    y: 200,
+    why: 'Terminal access, only from the home network or over Tailscale. Root login is disabled.',
+  },
+  {
+    id: 'jellyfin',
+    label: 'Jellyfin',
+    parent: 'server',
+    group: 'media',
+    x: 530,
+    y: 480,
+    why: 'Streams my media library to the TV and other devices at home. It runs in a container as a normal user and can only read the media folders, not change them.',
+  },
+  {
+    id: 'samba',
+    label: 'Samba',
+    parent: 'server',
+    group: 'files',
+    x: 710,
+    y: 480,
+    why: 'Makes both drives show up as normal network folders. One account, no guest access to the shares.',
+  },
+  {
+    id: 'jarvis',
+    label: 'Jarvis',
+    parent: 'server',
+    group: 'assistant',
+    x: 360,
+    y: 480,
+    why: 'A Telegram bot that runs all the time as a system service. Today I use it mostly for reminders.',
+    broke:
+      "The bot runs on the server but the language model runs on my workstation. With that PC off, Jarvis has no brain, so reminders are what's left.",
+  },
+  {
+    id: 'ufw',
+    label: 'Firewall (UFW)',
+    parent: 'server',
+    group: 'security',
+    x: 360,
+    y: 340,
+    why: 'Denies incoming traffic by default. Each service is opened only for the networks that need it.',
+  },
+  {
+    id: 'docker-guard',
+    label: 'Docker port guard',
+    parent: 'server',
+    group: 'security',
+    x: 530,
+    y: 340,
+    why: 'Docker writes its own firewall rules, so published container ports skip UFW. This small script adds a filter in the chain Docker leaves for user rules and closes that gap.',
+  },
+  {
+    id: 'fail2ban',
+    label: 'Fail2Ban',
+    parent: 'server',
+    group: 'security',
+    x: 710,
+    y: 340,
+    why: 'Bans addresses that keep failing SSH logins.',
+  },
+  {
+    id: 'updates',
+    label: 'Automatic updates',
+    parent: 'server',
+    group: 'security',
+    x: 880,
+    y: 340,
+    why: 'Installs Ubuntu security updates daily without waiting for me. Containers are not covered.',
+  },
+  {
+    id: 'portainer',
+    label: 'Portainer',
+    parent: 'server',
+    group: 'ops',
+    x: 360,
+    y: 620,
+    why: 'Manages the containers from a browser.',
+    change:
+      'Portainer controls the Docker socket, which is effectively root on the server, so I treat its login like a root password.',
+  },
+  {
+    id: 'cockpit',
+    label: 'Cockpit',
+    parent: 'server',
+    group: 'ops',
+    x: 530,
+    y: 620,
+    why: 'Shows system health, logs and services in a browser.',
+  },
+  {
+    id: 'disk-watchdog',
+    label: 'Disk watchdog',
+    parent: 'server',
+    group: 'ops',
+    x: 450,
+    y: 720,
+    why: 'Checks the USB drives every five minutes. If the dock drops, it stops only the containers that use those drives, resets the USB device, remounts the drives and starts the same containers again.',
+    broke:
+      'The USB dock dropped more than once. The first time I was away and nothing told me. The watchdog tries three times, then stops and alerts me instead of looping.',
+  },
+  {
+    id: 'smart',
+    label: 'SMART monitoring',
+    parent: 'server',
+    group: 'ops',
+    x: 620,
+    y: 720,
+    why: 'Watches the drives for early signs of failure.',
+  },
+  {
+    id: 'backup',
+    label: 'Nightly backup',
+    parent: 'server',
+    group: 'ops',
+    x: 790,
+    y: 720,
+    why: 'Saves configuration every night: first to the internal SSD, then a second copy to the USB drives. It tests every archive, compares both copies and keeps seven days.',
+    change: 'Both copies are in the same home. The next step is an encrypted copy somewhere else.',
+  },
+  {
+    id: 'health-checks',
+    label: 'Health checks',
+    parent: 'server',
+    group: 'ops',
+    x: 710,
+    y: 620,
+    why: 'Checks Pi-hole daily and Jarvis every five minutes.',
+  },
+  {
+    id: 'alerts',
+    label: 'Phone alerts',
+    parent: 'server',
+    group: 'ops',
+    x: 880,
+    y: 620,
+    why: 'Checks message me only when something changes state, not on every run.',
+    broke: 'The first version sent so many messages that I muted it, which made it useless.',
+  },
+];
+
+const links: DiagramLink[] = [
+  // Between devices
+  { id: 'internet-router', from: 'internet', to: 'router', label: 'Fiber uplink' },
+  { id: 'router-switch', from: 'router', to: 'switch', label: 'LAN' },
+  { id: 'switch-server', from: 'switch', to: 'server', label: 'Ethernet' },
+  { id: 'switch-workstation', from: 'switch', to: 'workstation', label: 'Ethernet' },
+  { id: 'switch-lan', from: 'switch', to: 'lan', label: 'Ethernet' },
+  { id: 'server-storage', from: 'server', to: 'storage', label: 'USB 3, one dock' },
+  { id: 'phone-internet', from: 'phone', to: 'internet', label: 'Telegram' },
+  // To and from services
+  { id: 'phone-tailscale', from: 'phone', to: 'tailscale', label: 'WireGuard via Tailscale' },
+  { id: 'jarvis-workstation', from: 'jarvis', to: 'workstation', label: 'Ollama API over LAN' },
+  { id: 'pihole-unbound', from: 'pihole', to: 'unbound', label: 'Allowed DNS queries' },
+  { id: 'unbound-internet', from: 'unbound', to: 'internet', label: 'Recursive lookups' },
+  { id: 'tailscale-ssh', from: 'tailscale', to: 'ssh', label: 'Remote terminal' },
+  { id: 'tailscale-internet', from: 'tailscale', to: 'internet', label: 'Exit node traffic' },
+  { id: 'tailscale-pihole', from: 'tailscale', to: 'pihole', label: 'DNS away from home' },
+  { id: 'jellyfin-storage', from: 'jellyfin', to: 'storage', label: 'Read-only media' },
+  { id: 'lan-jellyfin', from: 'lan', to: 'jellyfin', label: 'Streaming' },
+  { id: 'samba-storage', from: 'samba', to: 'storage', label: 'Network folders' },
+  { id: 'disk-watchdog-storage', from: 'disk-watchdog', to: 'storage', label: 'Checks and remounts' },
+  { id: 'smart-storage', from: 'smart', to: 'storage', label: 'Reads drive health' },
+  { id: 'backup-storage', from: 'backup', to: 'storage', label: 'Second copy' },
+];
+
+const nodes = [...devices, ...services];
+
+// For steps that show a whole group, so a new service in it is included by itself.
+const servicesIn = (group: string) => services.filter((service) => service.group === group).map(({ id }) => id);
+
+export const homelab: Diagram = {
+  nodes,
+  groups,
+  links,
+  steps: [
+    {
+      id: 'overview',
+      title: "What's in the lab and why",
+      paragraphs: ['One home server runs the services, and the devices around it use them or keep them reachable.'],
+      nodes: nodes.map(({ id }) => id),
+      links: links.map(({ id }) => id),
+    },
+    {
+      id: 'dns',
+      title: 'DNS: Pi-hole, then Unbound',
+      paragraphs: [
+        'Devices set to use Pi-hole send it their DNS queries. It drops the ones for ads and trackers and passes the rest to Unbound, which looks them up itself, starting from the root servers.',
+      ],
+      nodes: ['lan', 'workstation', 'switch', 'server', 'pihole', 'unbound', 'router', 'internet'],
+      links: [
+        'switch-lan',
+        'switch-workstation',
+        'switch-server',
+        'pihole-unbound',
+        'unbound-internet',
+        'router-switch',
+        'internet-router',
+      ],
+    },
+    {
+      id: 'remote-access',
+      title: 'From a café in Spain',
+      paragraphs: [
+        'On public Wi-Fi, my phone can send all its traffic home through an encrypted Tailscale path, and Pi-hole still filters its DNS.',
+      ],
+      nodes: ['phone', 'server', 'tailscale', 'ssh', 'pihole', 'unbound', 'internet'],
+      links: [
+        'phone-tailscale',
+        'tailscale-ssh',
+        'tailscale-pihole',
+        'pihole-unbound',
+        'unbound-internet',
+        'tailscale-internet',
+      ],
+    },
+    {
+      id: 'storage',
+      title: 'Storage and Samba',
+      paragraphs: ['Samba makes both USB drives show up as normal network folders.'],
+      nodes: ['server', 'storage', 'samba', 'switch', 'workstation'],
+      links: ['server-storage', 'samba-storage', 'switch-server', 'switch-workstation'],
+    },
+    {
+      id: 'media',
+      title: 'Streaming at home',
+      paragraphs: ['Jellyfin reads the media folders on the USB drives and streams them to the TV and other devices.'],
+      nodes: ['server', 'storage', 'jellyfin', 'lan', 'switch'],
+      links: ['server-storage', 'jellyfin-storage', 'lan-jellyfin', 'switch-lan', 'switch-server'],
+    },
+    {
+      id: 'jarvis',
+      title: 'Jarvis and Ollama',
+      paragraphs: [
+        'I write to Jarvis on Telegram. The bot runs on the server and uses the language model on my workstation.',
+      ],
+      nodes: ['phone', 'internet', 'router', 'switch', 'server', 'jarvis', 'workstation'],
+      links: ['phone-internet', 'internet-router', 'router-switch', 'switch-server', 'jarvis-workstation'],
+    },
+    {
+      id: 'operations',
+      title: 'Keeping it running',
+      paragraphs: [
+        'Regular checks watch the drives, Pi-hole and Jarvis, and message me only when something changes state. The configuration is backed up every night.',
+      ],
+      nodes: ['server', 'storage', 'updates', ...servicesIn('ops')],
+      links: ['disk-watchdog-storage', 'smart-storage', 'backup-storage', 'server-storage'],
+    },
+    {
+      id: 'threat-model',
+      title: "What's exposed, and what isn't",
+      paragraphs: [
+        "None of the server's services can be reached directly from the internet. The ISP puts the home behind CGNAT, the server has no public IPv6 address, and nothing is shared publicly through Tailscale. The way in from outside is a device on my own Tailscale network.",
+      ],
+      nodes: ['internet', 'router', 'phone', 'server', ...servicesIn('remote'), ...servicesIn('security')],
+      links: ['internet-router', 'phone-tailscale'],
+    },
+  ],
+  miniNodeIds: ['internet', 'router', 'server', 'storage', 'phone'],
+};
