@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-e2e/
+# Types that Astro regenerates on every run
+.astro/
+.env*
+.claude/
+.superpowers/
+# The design spec and plan are kept private
+docs/superpowers/
+# Real hostnames and usernames for the OPSEC scan; must never be public
+opsec.local.txt
+notes/
+test-results/
+playwright-report/
