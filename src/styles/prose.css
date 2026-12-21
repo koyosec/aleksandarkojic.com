@@ -46,6 +46,13 @@
   color: var(--color-text-muted);
 }
 
+/* Browsers center it, but the text above and below starts on the left. */
+.prose hr {
+  margin-inline: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
 .prose img {
   max-width: 100%;
   height: auto;

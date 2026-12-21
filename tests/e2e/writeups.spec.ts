@@ -4,6 +4,11 @@ import { collectProblems, test } from './site-headers';
 
 const EXAMPLE = '/writeups/example-box';
 const PHONE = { width: 375, height: 800 };
+const FOLDER = 'src/content/writeups';
+const PUBLISHED = readdirSync(FOLDER)
+  .filter((file) => file.endsWith('.md'))
+  .map((file) => ({ path: `/writeups/${file.slice(0, -3)}`, text: readFileSync(`${FOLDER}/${file}`, 'utf8') }))
+  .filter(({ text }) => !/^draft:\s*true/m.test(text));
 const EMPTY_MESSAGE = 'Writeups for retired Hack The Box machines will appear here.';
 
 test('writeup shows its title and details @drafts', async ({ page }) => {
@@ -113,17 +118,12 @@ test('writeup list shows the example with its details @drafts', async ({ page })
 });
 
 test('writeup list shows every published writeup, or one plain sentence @prod', async ({ page }) => {
-  const folder = 'src/content/writeups';
-  const published = readdirSync(folder)
-    .filter((file) => file.endsWith('.md'))
-    .filter((file) => !/^draft:\s*true/m.test(readFileSync(`${folder}/${file}`, 'utf8')));
-
   await page.goto('/writeups');
-  if (published.length === 0) {
+  if (PUBLISHED.length === 0) {
     await expect(page.locator('main p')).toHaveText([EMPTY_MESSAGE]);
     await expect(page.locator('main li')).toHaveCount(0);
   } else {
-    await expect(page.locator('main li')).toHaveCount(published.length);
+    await expect(page.locator('main li')).toHaveCount(PUBLISHED.length);
     await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0);
   }
 });
@@ -138,6 +138,27 @@ for (const path of ['/writeups', EXAMPLE]) {
     const problems = await collectProblems(page);
     const response = await page.goto(path, { waitUntil: 'networkidle' });
     expect(response?.status()).toBe(200);
+    expect(problems).toEqual([]);
+  });
+}
+
+for (const { path, text } of PUBLISHED) {
+  test(`${path} is linked from the list and works on a phone and a desktop @prod`, async ({ page }) => {
+    const problems = await collectProblems(page);
+    await page.goto('/writeups');
+    await page.locator(`main li a[href="${path}"]`).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.locator('h1')).toHaveText(text.match(/^title: (.+?)\r?$/m)![1]);
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      // Everything in the text starts at the same left edge.
+      const edges = await page
+        .locator('.prose > *')
+        .evaluateAll((parts) => parts.map((part) => [part.tagName, part.getBoundingClientRect().left] as const));
+      expect(edges.filter(([, left]) => left !== edges[0][1])).toEqual([]);
+    }
+    await page.waitForLoadState('networkidle');
     expect(problems).toEqual([]);
   });
 }

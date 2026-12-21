@@ -10,13 +10,12 @@ const TAGLINE =
   "I'm the kind of person who doesn't stop until it's right — which is exactly why I like finding where others stopped too early.";
 const ROLE = 'Software engineering student focused on security';
 const ABOUT =
-  "I'm a fourth-year software engineering student in Belgrade, looking for a cybersecurity internship, preferably in penetration testing. I practise on Hack The Box, and at home I run my own server and network, where I write down what broke and why.";
+  "I'm a fourth-year software engineering student in Belgrade, looking for a cybersecurity internship, preferably in penetration testing. I practise on Hack The Box and write up retired machines, and at home I run my own server and network, where I write down what broke and why.";
+const EMAIL = 'contact@aleksandarkojic.com';
 const CV = '/cv/Aleksandar-Kojic-CV.pdf';
 
 const mini = (page: Page) => page.locator('a[href="/homelab"]').filter({ has: page.locator('svg') });
-const navLink = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name });
-const spot = (page: Page) =>
-  page.evaluate(() => ['--spot-x', '--spot-y'].map((name) => document.body.style.getPropertyValue(name)));
+const navLink = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name, exact: true });
 const colorOf = (page: Page, token: string) =>
   page.evaluate((name) => {
     const probe = document.createElement('i');
@@ -55,7 +54,49 @@ test('links to GitHub, LinkedIn and email', async ({ page }) => {
     await expect(link).toHaveAttribute('href', href);
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   }
-  await expect(page.locator('a[href="mailto:contact@aleksandarkojic.com"]')).toBeVisible();
+  await expect(page.locator(`a[href="mailto:${EMAIL}"]`)).toHaveText(EMAIL);
+});
+
+test('a button next to the email copies the address and says so for a moment', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const email = page.locator(`a[href="mailto:${EMAIL}"]`);
+  const button = page.getByRole('button', { name: 'Copy' });
+  await expect(button).toHaveAccessibleDescription(EMAIL);
+  const [link, copy] = [(await email.boundingBox())!, (await button.boundingBox())!];
+  expect(copy.x).toBeGreaterThanOrEqual(link.x + link.width);
+  expect(copy.y).toBe(link.y);
+
+  await button.click();
+  const copied = page.getByRole('button', { name: 'Copied' });
+  await expect(copied).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(EMAIL);
+  // The longer word must not push anything around.
+  expect(await copied.boundingBox()).toEqual(copy);
+  await expect(copied).toHaveCount(0, { timeout: 4000 });
+  await expect(button).toBeVisible();
+});
+
+test('the navigation leads to the three main pages and marks this one', async ({ page }) => {
+  await page.goto('/');
+  const accent = await colorOf(page, '--color-accent');
+  const stops = await page
+    .getByRole('navigation')
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links.map((link) => ({
+        name: link.textContent,
+        href: link.getAttribute('href'),
+        current: link.getAttribute('aria-current'),
+        square: getComputedStyle(link, '::before').backgroundColor,
+      })),
+    );
+  const empty = await colorOf(page, '--color-bg');
+  expect(stops).toEqual([
+    { name: 'Home', href: '/', current: 'page', square: accent },
+    { name: 'Homelab', href: '/homelab', current: null, square: empty },
+    { name: 'Writeups', href: '/writeups', current: null, square: empty },
+  ]);
 });
 
 test('links to the CV only when the file is there', async ({ page }) => {
@@ -85,32 +126,9 @@ test.describe('on a desktop', () => {
     expect((await main.boundingBox())!.y).toBeLessThan(mainBefore.y);
     expect((await heading.boundingBox())!.y).toBe(before.y);
   });
-
-  test('the navigation marks the section on screen @drafts', async ({ page }) => {
-    await page.goto('/');
-    await expect(navLink(page, 'About')).toHaveAttribute('aria-current', 'true');
-    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-    await expect(navLink(page, 'Writeups')).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('[aria-current]')).toHaveCount(1);
-    await page.evaluate(() => scrollTo(0, 0));
-    await expect(navLink(page, 'About')).toHaveAttribute('aria-current', 'true');
-  });
 });
 
-// On a tall screen the page barely scrolls, so a section cannot reach the top.
 for (const [width, height] of [[375, 800], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
-  test(`a click in the navigation marks what was clicked at ${width}x${height} @drafts`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await page.goto('/');
-    for (const name of ['Homelab', 'Writeups', 'About']) {
-      await navLink(page, name).click();
-      // Two frames, so that the scrolling caused by the click has been handled.
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-      await expect(navLink(page, name)).toHaveAttribute('aria-current', 'true');
-      await expect(page.locator('[aria-current]')).toHaveCount(1);
-    }
-  });
-
   test(`nothing sticks out and every mini label fits at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -128,45 +146,8 @@ for (const [width, height] of [[375, 800], [1280, 800], [1440, 900], [1920, 1080
   });
 }
 
-test.describe('the spotlight', () => {
-  test('follows a mouse', async ({ page }) => {
-    await page.goto('/');
-    await page.mouse.move(200, 300);
-    await expect.poll(() => spot(page)).toEqual(['200px', '300px']);
-  });
-
-  test('is off with reduced motion', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
-    await page.mouse.move(200, 300);
-    await page.mouse.move(400, 200);
-    expect(await spot(page)).toEqual(['', '']);
-  });
-
-  test('goes away when reduced motion is turned on during a visit', async ({ page }) => {
-    await page.goto('/');
-    await page.mouse.move(200, 300);
-    await expect.poll(() => spot(page)).toEqual(['200px', '300px']);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect.poll(() => spot(page)).toEqual(['', '']);
-  });
-});
-
 test.describe('on a touch screen', () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
-
-  test('the spotlight never runs', async ({ page }) => {
-    await page.goto('/');
-    await page.touchscreen.tap(100, 200);
-    // Playwright has no drag for touch, so this one goes straight to Chromium.
-    const chromium = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
-      chromium.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 100, y }] });
-    await touch('touchStart', 500);
-    for (const y of [450, 400, 350]) await touch('touchMove', y);
-    await touch('touchEnd');
-    expect(await spot(page)).toEqual(['', '']);
-  });
 
   test('the left column scrolls away with the page', async ({ page }) => {
     await page.goto('/');
@@ -179,7 +160,7 @@ test.describe('on a touch screen', () => {
   test('links are large enough for a finger', async ({ page }) => {
     await page.goto('/');
     const heights = await page
-      .locator('header a')
+      .locator('header :is(a, button)')
       .evaluateAll((links) => links.map((link) => [link.textContent, link.getBoundingClientRect().height] as const));
     expect(heights.filter(([, height]) => height < 44)).toEqual([]);
   });
@@ -267,13 +248,20 @@ test('works without JavaScript', async ({ browser, baseURL }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'About' })).toBeVisible();
   await expect(mini(page)).toBeVisible();
+  // A button that cannot copy must not be there.
+  await expect(page.getByRole('button')).toHaveCount(0);
   await context.close();
 });
 
 test('moving around the page causes no console errors or CSP violations', async ({ page }) => {
   const problems = await collectProblems(page);
   await page.goto('/', { waitUntil: 'networkidle' });
-  await page.mouse.move(300, 300);
-  await navLink(page, 'Homelab').click();
+  await page.getByRole('button', { name: 'Copy' }).click();
+  for (const [name, path] of [['Homelab', '/homelab'], ['Writeups', '/writeups']]) {
+    await page.goto('/');
+    await navLink(page, name).click();
+    await expect(page).toHaveURL(path);
+    await page.waitForLoadState('networkidle');
+  }
   expect(problems).toEqual([]);
 });

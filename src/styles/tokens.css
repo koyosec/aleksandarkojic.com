@@ -5,8 +5,8 @@
   --color-border: #28304a;
   --color-text: #d8deec;
   --color-text-muted: #98a2bb;
-  /* Only for links, hover and focus borders, the spotlight and the active part
-     of the diagram. If everything is violet, nothing stands out. */
+  /* Only for links, hover and focus borders, and the active part of the diagram
+     and the navigation. If everything is violet, nothing stands out. */
   --color-accent: #948fff;
 
   /* Lines in the diagram. Lighter than borders, because they carry meaning. */

@@ -1,11 +1,11 @@
 ---
-// Navigation of the home page, drawn like the diagram: stops along one line.
-// active-section.js marks the stop that is on screen.
-interface Props {
-  links: { href: string; label: string }[];
-}
-
-const { links } = Astro.props;
+// Navigation of the home page, drawn like the diagram: stops along one line. The
+// stop you are at is filled in. Other pages have PageHeader instead.
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/homelab', label: 'Homelab' },
+  { href: '/writeups', label: 'Writeups' },
+];
 ---
 
 <nav aria-label="Main">
@@ -13,16 +13,14 @@ const { links } = Astro.props;
     {
       links.map(({ href, label }) => (
         <li>
-          <a href={href}>{label}</a>
+          <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
+            {label}
+          </a>
         </li>
       ))
     }
   </ul>
 </nav>
-
-<script>
-  import '../scripts/active-section.js';
-</script>
 
 <style>
   ul {

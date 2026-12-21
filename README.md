@@ -43,6 +43,9 @@ draft: true              # hidden from the site; remove it to publish
 Write the text below that, starting with `##` headings. A wrong or misspelled
 field stops the build with a message that says which one.
 
+It then has its own page and a place in the list on `/writeups`. The home page shows
+the three that retired most recently.
+
 ## Add a homelab post
 
 Create `src/content/homelab/post-name.md` with these fields, then the text:
