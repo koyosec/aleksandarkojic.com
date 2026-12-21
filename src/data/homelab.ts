@@ -306,7 +306,14 @@ const links: DiagramLink[] = [
     smallVia: [[308, 100]],
     labelAt: [768, 82],
   },
-  { id: 'jarvis-workstation', from: 'jarvis', to: 'workstation', label: 'Ollama API over LAN', kind: 'logical' },
+  {
+    id: 'jarvis-workstation',
+    from: 'jarvis',
+    to: 'workstation',
+    label: 'Ollama API over LAN',
+    kind: 'logical',
+    labelAt: [208, 535],
+  },
   {
     id: 'pihole-unbound',
     from: 'pihole',
@@ -359,7 +366,14 @@ const links: DiagramLink[] = [
     via: [[460, 391]],
     labelAt: [500, 378],
   },
-  { id: 'lan-jellyfin', from: 'lan', to: 'jellyfin', label: 'Streaming', kind: 'logical' },
+  {
+    id: 'lan-jellyfin',
+    from: 'lan',
+    to: 'jellyfin',
+    label: 'Streaming',
+    kind: 'logical',
+    labelAt: [208, 380],
+  },
   {
     id: 'samba-storage',
     from: 'samba',

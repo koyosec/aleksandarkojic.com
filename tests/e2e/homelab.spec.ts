@@ -179,6 +179,31 @@ test.describe('on a desktop', () => {
       expect(clashes, id).toEqual([]);
     }
   });
+
+  test('no link label crosses the edge of a node', async ({ page }) => {
+    await page.goto('/homelab');
+    await page.evaluate(() => document.fonts.ready);
+    // Every label has a place even while it is hidden, so one look covers all steps.
+    const crossings = await diagram(page).evaluate((svg) => {
+      const shapes = [...svg.querySelectorAll('.node')].map((item) => ({
+        name: item.getAttribute('aria-label'),
+        box: item.querySelector('rect')!.getBoundingClientRect(),
+      }));
+      return [...svg.querySelectorAll('.link')].flatMap((item) => {
+        const label = item.querySelector('text')!.getBoundingClientRect();
+        return shapes
+          .filter(({ box }) => {
+            const apart =
+              label.right <= box.left || label.left >= box.right || label.bottom <= box.top || label.top >= box.bottom;
+            const inside =
+              label.left >= box.left && label.right <= box.right && label.top >= box.top && label.bottom <= box.bottom;
+            return !apart && !inside;
+          })
+          .map(({ name }) => `${item.getAttribute('data-link')} / ${name}`);
+      });
+    });
+    expect(crossings).toEqual([]);
+  });
 });
 
 test.describe('on a wide screen', () => {
