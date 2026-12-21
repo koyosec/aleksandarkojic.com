@@ -61,7 +61,7 @@ feroxbuster -u http://TARGET_IP/ -w .../common.txt -x txt -k
 
 Barely anything comes back: an index page, an image, and `/dev/`. A bigger wordlist gave me nothing more, so I looked closer at what I already had. The scan did miss one thing: a decode page, which shows up later in the leaked memory.
 
-The one that matters is flagged by feroxbuster itself:
+The hit that matters is `/dev/`, and feroxbuster flags it itself:
 
 ```
 http://TARGET_IP/dev/ => Directory listing
