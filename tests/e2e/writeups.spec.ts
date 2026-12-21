@@ -113,8 +113,13 @@ test('writeup list shows the example with its details @drafts', async ({ page })
   await page.goto('/writeups');
   const item = page.getByRole('listitem').filter({ hasText: 'Example Box' });
   await expect(item.getByRole('link')).toHaveAttribute('href', EXAMPLE);
-  for (const text of ['Easy', 'Linux', '10 January 2026']) await expect(item).toContainText(text);
+  for (const text of ['Easy', 'Linux', 'Retired 10 January 2026']) await expect(item).toContainText(text);
   await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0);
+});
+
+test('the top bar has the same order as the home page', async ({ page }) => {
+  await page.goto('/writeups');
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Homelab', 'Writeups']);
 });
 
 test('writeup list shows every published writeup, or one plain sentence @prod', async ({ page }) => {

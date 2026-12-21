@@ -230,6 +230,7 @@ test('lists the latest writeups @drafts', async ({ page }) => {
   const section = page.locator('#writeups');
   await expect(section.getByRole('heading', { name: 'Latest writeups' })).toBeVisible();
   await expect(section.getByRole('link', { name: 'Example Box' })).toHaveAttribute('href', '/writeups/example-box');
+  await expect(section.getByRole('listitem').first()).toContainText('Retired 10 January 2026');
   await expect(section.getByRole('link', { name: 'All writeups' })).toHaveAttribute('href', '/writeups');
 });
 

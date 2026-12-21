@@ -17,7 +17,9 @@ const { writeups } = Astro.props;
         <a href={`/writeups/${id}`}>{data.title}</a>
         <span>{data.difficulty}</span>
         <span>{data.os}</span>
-        <time datetime={data.retired.toISOString().slice(0, 10)}>{formatDate(data.retired)}</time>
+        <span class="retired">
+          Retired <time datetime={data.retired.toISOString().slice(0, 10)}>{formatDate(data.retired)}</time>
+        </span>
       </li>
     ))
   }
@@ -30,7 +32,7 @@ const { writeups } = Astro.props;
   }
   li {
     display: grid;
-    grid-template-columns: 1fr 5rem 5rem 10rem;
+    grid-template-columns: 1fr 5rem 5rem 13rem;
     gap: var(--space-1) var(--space-4);
     align-items: baseline;
     padding-block: var(--space-4);
@@ -45,7 +47,7 @@ const { writeups } = Astro.props;
     font-size: var(--text-lg);
     font-weight: 700;
   }
-  time {
+  .retired {
     text-align: right;
   }
   @media (max-width: 40rem) {
