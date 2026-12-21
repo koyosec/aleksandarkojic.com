@@ -120,9 +120,11 @@ const hasCv = existsSync(`public${cv}`);
     padding: 0;
     list-style: none;
   }
+  /* On the narrowest phones the copy button goes below the email. */
   .contact li {
     display: flex;
-    gap: var(--space-3);
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
   }
   /* Tall enough for a finger. */
   .contact a {
@@ -133,6 +135,8 @@ const hasCv = existsSync(`public${cv}`);
   .contact :global(button) {
     position: relative;
     min-width: 4.25rem;
+    /* The height of the links, also when it has a row of its own. */
+    min-height: 2.8rem;
     padding: 0;
     border: 0;
     background: none;

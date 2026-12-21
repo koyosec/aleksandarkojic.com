@@ -128,19 +128,22 @@ test.describe('on a desktop', () => {
   });
 });
 
-for (const [width, height] of [[375, 800], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
+for (const [width, height] of [[320, 800], [375, 800], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
   test(`nothing sticks out and every mini label fits at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const tooWide = await mini(page).locator('[data-node]').evaluateAll((nodes) =>
+    // The whole drawing shrinks with the screen, and so does the room around a label.
+    const room = width < 375 ? 2 : 3;
+    const tooWide = await mini(page).locator('[data-node]').evaluateAll((nodes, room) =>
       nodes
         .filter((node) => {
           const [box, text] = ['rect', 'text'].map((name) => node.querySelector(name)!.getBoundingClientRect());
-          return text.left < box.left + 3 || text.right > box.right - 3 || text.top < box.top || text.bottom > box.bottom;
+          return text.left < box.left + room || text.right > box.right - room || text.top < box.top || text.bottom > box.bottom;
         })
         .map((node) => node.getAttribute('data-node')),
+      room,
     );
     expect(tooWide).toEqual([]);
   });
@@ -157,13 +160,17 @@ test.describe('on a touch screen', () => {
     expect((await heading.boundingBox())!.y).toBe(before - 200);
   });
 
-  test('links are large enough for a finger', async ({ page }) => {
-    await page.goto('/');
-    const heights = await page
-      .locator('header :is(a, button)')
-      .evaluateAll((links) => links.map((link) => [link.textContent, link.getBoundingClientRect().height] as const));
-    expect(heights.filter(([, height]) => height < 44)).toEqual([]);
-  });
+  // At 320 the copy button is below the email, at 375 next to it.
+  for (const width of [320, 375]) {
+    test(`links are large enough for a finger at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+      const heights = await page
+        .locator('header :is(a, button)')
+        .evaluateAll((links) => links.map((link) => [link.textContent, link.getBoundingClientRect().height] as const));
+      expect(heights.filter(([, height]) => height < 44)).toEqual([]);
+    });
+  }
 
   test('the navigation comes before the text', async ({ page }) => {
     await page.goto('/');
