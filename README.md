@@ -20,11 +20,41 @@ npm run build && npm run build:e2e && npm run e2e
 
 ## Add a writeup
 
-Filled in when the writeup pages exist.
+**Only for retired machines.** Hack The Box forbids writeups of active ones, and
+git history is public forever, so an active machine must never be committed, not
+even as a draft. Keep those notes outside this repo until the machine retires.
+
+Create `src/content/writeups/machine-name.md`. The file name becomes the address:
+`/writeups/machine-name`.
+
+```yaml
+---
+title: Machine Name
+difficulty: Easy         # Easy, Medium, Hard or Insane
+os: Linux                # Linux, Windows or Other
+retired: 2026-01-10      # the day it retired; a future date stops the build
+techniques:              # 1 to 8
+  - SQL injection
+summary: One or two sentences, at most 200 characters.
+draft: true              # hidden from the site; remove it to publish
+---
+```
+
+Write the text below that, starting with `##` headings. A wrong or misspelled
+field stops the build with a message that says which one.
 
 ## Add a homelab post
 
-Filled in when the homelab pages exist.
+Create `src/content/homelab/post-name.md` with these fields, then the text:
+
+```yaml
+---
+title: What the post is about
+date: 2026-01-10
+summary: One or two sentences, at most 200 characters.
+draft: true              # hidden from the site; remove it to publish
+---
+```
 
 ## Edit the diagram
 
