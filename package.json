@@ -12,16 +12,18 @@
     "build:e2e": "node scripts/with-drafts.mjs build",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "test": "vitest run",
+    "test": "vitest run tests/unit",
     "check": "npm run typecheck && npm test && npm run build && npm run audit && npm run opsec",
     "audit": "node scripts/audit-dist.mjs dist",
-    "opsec": "node scripts/opsec.mjs"
+    "opsec": "node scripts/opsec.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "astro": "^7.5.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

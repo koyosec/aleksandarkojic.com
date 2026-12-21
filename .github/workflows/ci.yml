@@ -24,3 +24,6 @@ jobs:
       - run: npm run build
       - run: npm run audit
       - run: npm run opsec
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:e2e
+      - run: npm run e2e
