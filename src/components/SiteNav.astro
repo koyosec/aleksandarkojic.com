@@ -1,0 +1,97 @@
+---
+// Navigation of the home page, drawn like the diagram: stops along one line.
+// active-section.js marks the stop that is on screen.
+interface Props {
+  links: { href: string; label: string }[];
+}
+
+const { links } = Astro.props;
+---
+
+<nav aria-label="Main">
+  <ul>
+    {
+      links.map(({ href, label }) => (
+        <li>
+          <a href={href}>{label}</a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  import '../scripts/active-section.js';
+</script>
+
+<style>
+  ul {
+    display: flex;
+    gap: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+  }
+  a {
+    display: block;
+    padding: 1.25rem 0 var(--space-2);
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+  /* The stop. */
+  a::before {
+    content: '';
+    position: absolute;
+    top: 0.25rem;
+    left: 0;
+    z-index: 1;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 1.5px solid var(--color-line);
+    border-radius: 3px;
+    background: var(--color-bg);
+    transition: border-color var(--dur-fast), background-color var(--dur-fast);
+  }
+  /* The line to the next one. */
+  li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 0.625rem;
+    left: 0.75rem;
+    width: calc(100% + var(--space-5) - 0.75rem);
+    border-top: 1.5px solid var(--color-line);
+  }
+  a:hover,
+  a[aria-current] {
+    color: var(--color-text);
+  }
+  a:hover::before {
+    border-color: var(--color-accent);
+  }
+  a[aria-current]::before {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+  @media (min-width: 64rem) {
+    ul {
+      display: grid;
+      gap: 0;
+    }
+    a {
+      padding: var(--space-2) 0 var(--space-2) var(--space-5);
+    }
+    a::before {
+      top: calc(50% - 0.375rem);
+    }
+    li:not(:last-child)::before {
+      top: calc(50% + 0.375rem);
+      left: 0.3125rem;
+      width: 0;
+      height: calc(100% - 0.75rem);
+      border-top: 0;
+      border-left: 1.5px solid var(--color-line);
+    }
+  }
+</style>

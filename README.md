@@ -56,6 +56,11 @@ draft: true              # hidden from the site; remove it to publish
 ---
 ```
 
+## Add the CV
+
+Put it in `public/cv/Aleksandar-Kojic-CV.pdf`. The home page links to it only when
+the file is there. Check it first for a phone number, a home address and metadata.
+
 ## Edit the diagram
 
 Everything the diagram shows is in `src/data/homelab.ts`. Every item has an
@@ -66,13 +71,14 @@ Everything the diagram shows is in `src/data/homelab.ts`. Every item has an
 - **Add a link:** add it to `links` with `from`, `to`, a `label` and a `kind`: `physical` for cables, fiber and Wi-Fi (a solid line), `logical` for what travels over them (a dashed line).
 - **Add a step:** add it to `steps` with a `title`, the text in `paragraphs`, the `nodes` and `links` it highlights, and `featured`, the one of those nodes whose texts wide screens show next to the step.
 
-There are two drawings. Screens from 1280px get the large one with everything, and
+The page has two drawings. Screens from 1280px get the large one with everything, and
 smaller ones get a small one with the devices only, where the services are a list
 under each step. In the data:
 
 - `x` and `y` are the centre of a shape in the large drawing, and `small` is the same for the small one. The server's box and the areas in it grow around their services.
 - A link is a straight line when its two shapes face each other. Otherwise give it `via`, the points where it turns (`smallVia` in the small drawing).
 - The legend sits in a corner that the shapes leave free. Its place is in `src/lib/diagram-layout.ts`.
+- The home page has a third, mini drawing with the devices in `miniNodeIds`, which light up in that order. It uses the `small` positions; `mini` replaces them for a device that needs another place there.
 - A link's label sits by its longest part. `labelAt` moves it when that spot is taken.
 
 Every device and service must be in at least one step besides `overview`, which

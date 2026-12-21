@@ -6,6 +6,7 @@ import type { Diagram, DiagramLink, DiagramNode, ServiceGroup } from '../lib/dia
 
 // x and y place the centre of a shape in the large drawing, about 900 wide and 680
 // high. `small` does the same in the phone drawing, about 360 wide and 250 high.
+// `mini` replaces `small` on the home page, where fewer devices leave more room.
 // The server's box grows around its services, so its x and y only matter there.
 const devices: DiagramNode[] = [
   {
@@ -31,6 +32,7 @@ const devices: DiagramNode[] = [
     x: 106,
     y: 473,
     small: { x: 68, y: 226 },
+    mini: { x: 68, y: 125 },
     why: 'Connects the wired devices to each other and to the router.',
   },
   {
@@ -513,5 +515,5 @@ export const homelab: Diagram = {
       links: ['internet-router', 'phone-tailscale'],
     },
   ],
-  miniNodeIds: ['internet', 'router', 'server', 'storage', 'phone'],
+  miniNodeIds: ['internet', 'router', 'switch', 'server', 'storage', 'phone'],
 };

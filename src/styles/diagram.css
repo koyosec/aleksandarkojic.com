@@ -1,5 +1,5 @@
-/* How the homelab diagram looks. The shapes come from HomelabDiagram.astro, and
-   scroll-focus.js adds is-focus and is-dim to them. */
+/* How the homelab diagram looks. The shapes come from HomelabDiagram.astro and
+   MiniDiagram.astro. On /homelab, scroll-focus.js adds is-focus and is-dim. */
 [data-diagram] {
   display: block;
   width: 100%;
@@ -27,6 +27,21 @@
   }
   &.small text {
     font-size: 14px;
+  }
+  /* The mini drawing on the home page is stretched to twice its size on wide
+     screens. Its text and lines should not grow with it. */
+  &.mini {
+    /* The whole drawing is one link, so its parts do not react to the mouse. */
+    pointer-events: none;
+
+    :is(path, rect) {
+      vector-effect: non-scaling-stroke;
+    }
+    @media (min-width: 40rem) {
+      text {
+        font-size: 9px;
+      }
+    }
   }
   .node,
   .link {

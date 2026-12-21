@@ -1,14 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { homelab } from '../../src/data/homelab';
 import type { Diagram } from '../../src/lib/diagram';
-import { type Box, largeLayout, type Layout, type Point, smallLayout, splitLabel } from '../../src/lib/diagram-layout';
+import { type Box, largeLayout, type Layout, miniLayout, type Point, smallLayout, splitLabel } from '../../src/lib/diagram-layout';
 
-const box = (layout: Layout, id: string): Box => {
+type Drawing = Pick<Layout, 'nodes' | 'groups' | 'links'>;
+
+const box = (layout: Drawing, id: string): Box => {
   const found = layout.nodes.find(({ node }) => node.id === id);
   if (!found) throw new Error(`${id} is not drawn`);
   return found.box;
 };
-const route = (layout: Layout, id: string): Point[] => {
+const route = (layout: Drawing, id: string): Point[] => {
   const found = layout.links.find(({ ids }) => ids.includes(id));
   if (!found) throw new Error(`${id} is not drawn`);
   return found.points;
@@ -85,6 +87,31 @@ describe('smallLayout', () => {
   });
 });
 
+describe('miniLayout', () => {
+  test('draws the listed devices in the order of the list', () => {
+    const layout = miniLayout({ ...example(), miniNodeIds: ['server', 'phone'] });
+    expect(layout.nodes.map(({ node }) => node.id)).toEqual(['server', 'phone']);
+    expect(layout.links.map(({ ids }) => ids)).toEqual([['phone-web', 'phone-mail']]);
+  });
+
+  test('leaves out links to devices that are not listed', () => {
+    const layout = miniLayout({ ...example(), miniNodeIds: ['server'] });
+    expect(layout.nodes.map(({ node }) => node.id)).toEqual(['server']);
+    expect(layout.links).toEqual([]);
+  });
+
+  test('moves a device to its mini position and drops the detours made for the old one', () => {
+    const diagram = { ...example(), miniNodeIds: ['server', 'phone'] };
+    diagram.nodes[0].mini = { x: 60, y: 60 };
+    diagram.links[0].smallVia = [[60, 90]];
+    const layout = miniLayout(diagram);
+    expect(route(layout, 'phone-web')).toEqual([
+      [box(layout, 'phone').right, 60],
+      [box(layout, 'server').left, 60],
+    ]);
+  });
+});
+
 describe('the kind of a line', () => {
   test('is the kind of its link in the large drawing', () => {
     expect(largeLayout(example()).links.map(({ kind }) => kind)).toEqual(['logical', 'physical', 'logical']);
@@ -111,7 +138,8 @@ describe('splitLabel', () => {
 describe.each([
   ['large', largeLayout(homelab)],
   ['small', smallLayout(homelab)],
-])('the %s homelab drawing', (_name, layout) => {
+  ['mini', miniLayout(homelab)],
+])('the %s homelab drawing', (_name, layout: Drawing) => {
   // A service lies on top of its own device on purpose.
   const related = (a: string, b: string) =>
     layout.nodes.some(({ node }) => (node.id === a && node.parent === b) || (node.id === b && node.parent === a));
@@ -177,6 +205,12 @@ describe.each([
     expect(crossings).toEqual([]);
   });
 
+});
+
+describe.each([
+  ['large', largeLayout(homelab)],
+  ['small', smallLayout(homelab)],
+])('the %s homelab drawing', (_name, layout) => {
   test('has a free spot for the legend', () => {
     const { legend } = layout;
     expect(layout.nodes.filter(({ box: b }) => overlap(b, legend)).map(({ node }) => node.id)).toEqual([]);
@@ -199,4 +233,29 @@ describe.each([
 
 test('the small homelab drawing shows all eight devices', () => {
   expect(smallLayout(homelab).nodes).toHaveLength(8);
+});
+
+describe('the mini homelab drawing', () => {
+  const layout = miniLayout(homelab);
+
+  test('has the same margin on every side', () => {
+    const { left, width, height, nodes } = layout;
+    expect(Math.min(...nodes.map(({ box: b }) => b.left)) - left).toBe(2);
+    expect(left + width - Math.max(...nodes.map(({ box: b }) => b.right))).toBe(2);
+    expect(Math.min(...nodes.map(({ box: b }) => b.top))).toBe(2);
+    expect(height - Math.max(...nodes.map(({ box: b }) => b.bottom))).toBe(2);
+  });
+
+  // Without the switch the router and the server would hang in the air.
+  test('has a cable all the way from the internet to the drives', () => {
+    const reached = new Set(['internet']);
+    const cables = layout.links.filter(({ kind }) => kind === 'physical');
+    for (const _ of cables) {
+      for (const { from, to } of cables) {
+        if (reached.has(from)) reached.add(to);
+        if (reached.has(to)) reached.add(from);
+      }
+    }
+    expect([...reached].sort()).toEqual(['internet', 'router', 'server', 'storage', 'switch']);
+  });
 });

@@ -1,6 +1,7 @@
-// Turns the homelab data into boxes and lines, ready to be drawn as SVG by
-// HomelabDiagram.astro. There are two drawings: the large one with everything,
-// and a small one for phones that has the devices only.
+// Turns the homelab data into boxes and lines, ready to be drawn as SVG.
+// HomelabDiagram.astro has two drawings: the large one with everything, and a
+// small one for phones that has the devices only. MiniDiagram.astro on the home
+// page has a third one, with a few of those devices.
 import type { Diagram, DiagramLink, DiagramNode, Point, ServiceGroup } from './diagram';
 
 export type { Point };
@@ -132,6 +133,28 @@ export function smallLayout(d: Diagram): Layout {
     return { ids: same.map(({ id }) => id), from, to, label: same[0].label, kind, points };
   });
   return { ...canvasFor(nodes), nodes, groups: [], links, legend: SMALL_LEGEND };
+}
+
+/** The small drawing with only the devices in miniNodeIds, and no legend. */
+export function miniLayout(d: Diagram) {
+  const nodeOf = (id: string) => d.nodes.find((node) => node.id === id);
+  const isShown = (id: string) => d.miniNodeIds.includes(nodeOf(id)?.parent ?? id);
+  const hasMoved = (id: string) => nodeOf(id)?.mini !== undefined;
+
+  const { nodes, groups, links, height } = smallLayout({
+    ...d,
+    nodes: d.miniNodeIds
+      .flatMap((id) => d.nodes.filter((node) => node.id === id || node.parent === id))
+      .map((node) => ({ ...node, small: node.mini ?? node.small })),
+    links: d.links
+      .filter(({ from, to }) => isShown(from) && isShown(to))
+      // The detours were made for the place that the device has moved away from.
+      .map((link) => (hasMoved(link.from) || hasMoved(link.to) ? { ...link, smallVia: undefined } : link)),
+  });
+  // Starts at the leftmost box, so the drawing sits in the middle of its frame.
+  const left = Math.min(...nodes.map(({ box }) => box.left)) - 2;
+  const right = Math.max(...nodes.map(({ box }) => box.right)) + 2;
+  return { nodes, groups, links, left, width: right - left, height };
 }
 
 // 2 leaves room for the borders of the outermost boxes.

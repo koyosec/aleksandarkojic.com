@@ -1,10 +1,169 @@
 ---
+import { existsSync } from 'node:fs';
+import { getCollection } from 'astro:content';
+import MiniDiagram from '../components/MiniDiagram.astro';
+import SiteNav from '../components/SiteNav.astro';
+import WriteupList from '../components/WriteupList.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { filterPublished, latest, sortNewestFirst } from '../lib/content';
+
+const published = filterPublished(await getCollection('writeups'), import.meta.env.INCLUDE_DRAFTS === 'true');
+const writeups = latest(sortNewestFirst(published, (entry) => entry.data.retired), 3);
+
+const sections = [
+  { href: '#about', label: 'About' },
+  { href: '#homelab', label: 'Homelab' },
+  // Without writeups there is no such section here, but the page exists.
+  { href: writeups.length > 0 ? '#writeups' : '/writeups', label: 'Writeups' },
+];
+
+// The link appears by itself once the file is added.
+const cv = '/cv/Aleksandar-Kojic-CV.pdf';
+const hasCv = existsSync(`public${cv}`);
 ---
 
 <BaseLayout
   title="Aleksandar Kojić"
   description="Portfolio of Aleksandar Kojić: Hack The Box writeups and a homelab."
 >
-  <h1>Aleksandar Kojić</h1>
+  <header slot="header" class="intro">
+    <h1>Aleksandar Kojić</h1>
+    <p class="tagline">
+      I'm the kind of person who doesn't stop until it's right — which is exactly why I like finding where others stopped too early.
+    </p>
+    <SiteNav links={sections} />
+    <ul class="contact">
+      <li><a href="https://github.com/koyosec" rel="noopener noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/aleksandar-kojic-6062a5160/" rel="noopener noreferrer">LinkedIn</a></li>
+      {hasCv && <li><a href={cv}>CV (PDF)</a></li>}
+      <li><a href="mailto:contact@aleksandarkojic.com">contact@aleksandarkojic.com</a></li>
+    </ul>
+  </header>
+
+  <section id="about">
+    <h2>About</h2>
+    {/* Placeholder: Koja writes the real text before launch. */}
+    <p>
+      I am looking for an internship in cybersecurity, preferably in penetration testing. Code on its own never held my
+      attention; the game between attack and defence does. I practise on Hack The Box and write up machines once they
+      retire. At home I run my own server and network, and keep notes on what broke.
+    </p>
+  </section>
+
+  <section id="homelab">
+    <h2>Homelab</h2>
+    <MiniDiagram />
+  </section>
+
+  {
+    writeups.length > 0 && (
+      <section id="writeups">
+        <h2>Latest writeups</h2>
+        <WriteupList writeups={writeups} />
+        <p>
+          <a href="/writeups">All writeups</a>
+        </p>
+      </section>
+    )
+  }
 </BaseLayout>
+
+<script>
+  import '../scripts/spotlight.js';
+</script>
+
+<style>
+  /* The light that follows the mouse. spotlight.js sets the two positions, and
+     until it does the gradient is not valid, so nothing is drawn. */
+  :global(body)::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      32rem circle at var(--spot-x) var(--spot-y),
+      color-mix(in srgb, var(--color-accent) 8%, transparent),
+      /* Fades faster at first, so the light has no visible edge. */
+      color-mix(in srgb, var(--color-accent) 2%, transparent) 60%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .intro,
+  :global(#main) {
+    display: grid;
+    align-content: start;
+    max-width: 48rem;
+    margin-inline: auto;
+    padding-inline: var(--space-5);
+  }
+  .intro {
+    gap: var(--space-5);
+    padding-top: var(--space-6);
+  }
+  :global(#main) {
+    gap: var(--space-7);
+    padding-block: var(--space-7);
+  }
+  h1 {
+    font-size: var(--text-2xl);
+  }
+  .tagline {
+    max-width: var(--width-text);
+    font-size: var(--text-lg);
+    line-height: 1.45;
+  }
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+  /* Tall enough for a finger. */
+  .contact a {
+    display: block;
+    padding-block: var(--space-2);
+  }
+  section {
+    display: grid;
+    gap: var(--space-5);
+    scroll-margin-top: var(--space-6);
+  }
+  section > p {
+    max-width: var(--width-text);
+  }
+  h2 {
+    font-size: var(--text-xl);
+  }
+
+  @media (min-width: 64rem) {
+    :global(body) {
+      display: grid;
+      grid-template-columns: minmax(20rem, 27rem) minmax(0, 46rem);
+      justify-content: center;
+      column-gap: clamp(3rem, 7vw, 9rem);
+      padding-inline: var(--space-6);
+    }
+    .intro,
+    :global(#main) {
+      width: 100%;
+      margin: 0;
+      padding-inline: 0;
+      padding-block: var(--space-7);
+    }
+    /* Puts "About" on the same line as the larger name beside it. */
+    :global(#main) {
+      padding-top: calc(var(--space-7) + 0.8rem);
+    }
+  }
+  /* On a low screen the column would not fit, and its end would be out of reach. */
+  @media (min-width: 64rem) and (min-height: 38rem) {
+    .intro {
+      position: sticky;
+      top: 0;
+      align-self: start;
+    }
+  }
+</style>

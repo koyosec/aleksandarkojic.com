@@ -1,0 +1,98 @@
+---
+// A few devices from the homelab diagram, as a link to it. Used on the home page.
+// The lines and boxes get their look from diagram.css, the same as on /homelab.
+import '../styles/diagram.css';
+import { homelab } from '../data/homelab';
+import { miniLayout, splitLabel } from '../lib/diagram-layout';
+
+const { nodes, links, left, width, height } = miniLayout(homelab);
+---
+
+<a href="/homelab">
+  {/* Hidden from screen readers: /homelab describes the diagram in words, and
+      here the text below says where the link goes. */}
+  <svg class="mini" data-diagram="mini" viewBox={`${left} 0 ${width} ${height}`} aria-hidden="true">
+    {
+      links.map(({ ids, kind, points }) => (
+        <g class:list={['link', kind]} data-link={ids.join(' ')}>
+          <path d={`M${points.map((point) => point.join(' ')).join('L')}`} />
+        </g>
+      ))
+    }
+    <g>
+      {
+        nodes.map(({ node, box }) => {
+          const rows = splitLabel(node.label, 13);
+          const x = (box.left + box.right) / 2;
+          return (
+            <g class="node device" data-node={node.id}>
+              <rect x={box.left} y={box.top} width={box.right - box.left} height={box.bottom - box.top} rx="6" />
+              {/* em, because the text has another size on wide screens. */}
+              <text y={(box.top + box.bottom) / 2} text-anchor="middle">
+                {rows.map((row, i) => (
+                  <tspan x={x} dy={i === 0 ? `${0.35 - (rows.length - 1) * 0.6}em` : '1.2em'}>
+                    {row}
+                  </tspan>
+                ))}
+              </text>
+            </g>
+          );
+        })
+      }
+    </g>
+  </svg>
+  <span>Explore the homelab</span>
+</a>
+
+<style>
+  a {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: border-color var(--dur-fast);
+  }
+  a:is(:hover, :focus-visible) {
+    border-color: var(--color-accent);
+  }
+  span {
+    text-decoration: underline;
+  }
+
+  /* The nodes light up one after another, once around the network, then rest. */
+  rect {
+    animation: pulse 7s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,
+    16%,
+    100% {
+      stroke: var(--color-line);
+    }
+    8% {
+      stroke: var(--color-accent);
+    }
+  }
+  .node:nth-child(2) rect {
+    animation-delay: 0.4s;
+  }
+  .node:nth-child(3) rect {
+    animation-delay: 0.8s;
+  }
+  .node:nth-child(4) rect {
+    animation-delay: 1.2s;
+  }
+  .node:nth-child(5) rect {
+    animation-delay: 1.6s;
+  }
+  .node:nth-child(6) rect {
+    animation-delay: 2s;
+  }
+  @media (min-width: 40rem) {
+    a {
+      padding: var(--space-5);
+    }
+  }
+</style>

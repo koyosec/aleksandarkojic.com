@@ -11,6 +11,8 @@ export type DiagramNode = {
   y: number;
   /** Devices only: the centre of its shape in the small drawing for phones. */
   small?: { x: number; y: number };
+  /** The same for the mini drawing on the home page, when `small` does not suit it. */
+  mini?: { x: number; y: number };
   why: string;
   broke?: string;
   change?: string;
@@ -48,7 +50,7 @@ export type Diagram = {
   groups: ServiceGroup[];
   links: DiagramLink[];
   steps: StoryStep[];
-  /** The few nodes shown in the small diagram on the home page. */
+  /** The devices in the mini diagram on the home page, in the order they pulse. */
   miniNodeIds: string[];
 };
 
