@@ -63,7 +63,8 @@ const devices: DiagramNode[] = [
     x: 620,
     y: 860,
     why: 'Two USB drives in one dock, for media, shared files and the second copy of the backups.',
-    broke: 'The USB dock dropped more than once. That is why the disk watchdog exists.',
+    broke:
+      'After a power cut the server kept running on its laptop battery, but the USB dock has no battery, so the drives disappeared. Both drives share one controller, which is a single point of failure.',
   },
 ];
 
@@ -188,9 +189,7 @@ const services: DiagramNode[] = [
     group: 'ops',
     x: 360,
     y: 620,
-    why: 'Manages the containers from a browser.',
-    change:
-      'Portainer controls the Docker socket, which is effectively root on the server, so I treat its login like a root password.',
+    why: 'Manages the containers from a browser. It controls the Docker socket, which is effectively root on the server, so I treat its login like a root password.',
   },
   {
     id: 'cockpit',
@@ -256,6 +255,7 @@ const links: DiagramLink[] = [
   // Between devices
   { id: 'internet-router', from: 'internet', to: 'router', label: 'Fiber uplink' },
   { id: 'router-switch', from: 'router', to: 'switch', label: 'LAN' },
+  { id: 'router-lan', from: 'router', to: 'lan', label: 'Wi-Fi' },
   { id: 'switch-server', from: 'switch', to: 'server', label: 'Ethernet' },
   { id: 'switch-workstation', from: 'switch', to: 'workstation', label: 'Ethernet' },
   { id: 'switch-lan', from: 'switch', to: 'lan', label: 'Ethernet' },
@@ -303,6 +303,7 @@ export const homelab: Diagram = {
       nodes: ['lan', 'workstation', 'switch', 'server', 'pihole', 'unbound', 'router', 'internet'],
       links: [
         'switch-lan',
+        'router-lan',
         'switch-workstation',
         'switch-server',
         'pihole-unbound',
@@ -338,8 +339,8 @@ export const homelab: Diagram = {
       id: 'media',
       title: 'Streaming at home',
       paragraphs: ['Jellyfin reads the media folders on the USB drives and streams them to the TV and other devices.'],
-      nodes: ['server', 'storage', 'jellyfin', 'lan', 'switch'],
-      links: ['server-storage', 'jellyfin-storage', 'lan-jellyfin', 'switch-lan', 'switch-server'],
+      nodes: ['server', 'storage', 'jellyfin', 'lan', 'router', 'switch'],
+      links: ['server-storage', 'jellyfin-storage', 'lan-jellyfin', 'router-lan', 'router-switch', 'switch-server'],
     },
     {
       id: 'jarvis',

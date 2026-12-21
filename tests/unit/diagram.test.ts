@@ -116,6 +116,33 @@ describe('the homelab data', () => {
     );
   });
 
+  test('streams to the TV over Wi-Fi, not through its own cable', () => {
+    const wifi = homelab.links.find((link) => link.id === 'router-lan');
+    expect(wifi).toEqual({ id: 'router-lan', from: 'router', to: 'lan', label: 'Wi-Fi' });
+    expect(focusFor('media', homelab)).toEqual({
+      nodes: new Set(['server', 'storage', 'jellyfin', 'lan', 'router', 'switch']),
+      links: new Set([
+        'server-storage', 'jellyfin-storage', 'lan-jellyfin',
+        'router-lan', 'router-switch', 'switch-server',
+      ]),
+    });
+    // Some of the other devices are wired and some are on Wi-Fi.
+    expect([...focusFor('dns', homelab).links]).toEqual(expect.arrayContaining(['router-lan', 'switch-lan']));
+  });
+
+  test('explains the power cut and the shared controller at the storage', () => {
+    const storage = homelab.nodes.find((node) => node.id === 'storage');
+    expect(storage?.broke).toMatch(/power cut/);
+    expect(storage?.broke).toMatch(/battery/);
+    expect(storage?.broke).toMatch(/one controller.*single point of failure/);
+  });
+
+  test('gives root access as a fact about Portainer, not as a future change', () => {
+    const portainer = homelab.nodes.find((node) => node.id === 'portainer');
+    expect(portainer?.why).toMatch(/effectively root/);
+    expect(portainer?.change).toBeUndefined();
+  });
+
   test('contains no private network details', () => {
     // Indented, because without the space "x":1000 would look like a port.
     expect(findSensitive(JSON.stringify(homelab, null, 2))).toEqual([]);
