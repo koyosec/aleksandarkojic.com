@@ -84,7 +84,7 @@ sites there instead of to Pages, and it applies `public/_headers`.
 - Deploy command: `npx wrangler deploy` (uploads `dist/`, set in `wrangler.jsonc`)
 - Node version: read from `.node-version`, the same file CI uses
 - The site is served only on `aleksandarkojic.com`; the `workers.dev` and preview addresses are off.
-- Until launch, `X-Robots-Tag: noindex` in `public/_headers` and `public/robots.txt` keep search engines away. Remove both together; a test fails if only one is left.
+- Until launch, `X-Robots-Tag: noindex` in `public/_headers` keeps the site out of search results. Do not also block it in `robots.txt`: search engines must open a page to see `noindex`.
 
 ## Dependencies and why
 

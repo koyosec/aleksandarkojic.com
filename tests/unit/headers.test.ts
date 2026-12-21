@@ -28,11 +28,11 @@ test('keeps each path separate and skips comments and blank lines', () => {
   });
 });
 
-// Before launch both keep search engines away. Removing only one of them at
-// launch would leave the site hidden, and nothing else would tell us.
-test('search engines are blocked by both the header and robots.txt, or by neither', () => {
+// A search engine sees "noindex" only if it may open the page. If robots.txt
+// blocked it, the address could still be listed in search results.
+test('robots.txt does not stop search engines from seeing noindex', () => {
   const robots = existsSync('public/robots.txt') ? readFileSync('public/robots.txt', 'utf8') : '';
-  const blockedByHeader = /noindex/.test(siteHeaders['X-Robots-Tag'] ?? '');
-  const blockedByRobots = /^Disallow: \/\s*$/m.test(robots);
-  expect(blockedByRobots).toBe(blockedByHeader);
+  const hidden = /noindex/.test(siteHeaders['X-Robots-Tag'] ?? '');
+  const blocked = /^Disallow: \/\s*$/m.test(robots);
+  expect(hidden && blocked).toBe(false);
 });
