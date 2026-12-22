@@ -165,9 +165,11 @@ scp charix@TARGET_IP:secret.zip .
 unzip secret.zip   # password: charix's password -> extracts: secret
 ```
 
-It works. `secret` isn’t text. It’s a short binary blob. `file`/`cat` show gibberish, which is exactly what a **VNC password file** looks like (VNC stores its password in a small obfuscated binary file, not plaintext).
+It works. `secret` is a short binary blob. `file`/`cat` show gibberish, which is exactly what a **VNC password file** looks like (VNC stores its password in a small obfuscated binary file, not plaintext).
 
 ### The service that nmap never saw
+
+I didn’t find the VNC server on my own. Guided Mode pointed me at it before I had looked around the box for myself. Next time I would first check what is listening locally, for example with `sockstat -4 -l` on FreeBSD.
 
 VNC display `:1` is TCP **5901**, and my external nmap never reported it. That’s because the VNC server is bound to **127.0.0.1** on the box itself; it only listens on localhost, so it’s invisible from outside and unreachable directly from my attacker host.
 
@@ -175,7 +177,7 @@ So the lead is a VNC server reachable only from the box’s own localhost, and I
 
 ### SSH local port forwarding
 
-This is the concept the box exists to teach. A **local forward** opens a port on *my* machine and pipes it, through the existing SSH connection, to a destination resolved **from the server’s point of view**:
+A **local forward** opens a port on *my* machine and pipes it, through the existing SSH connection, to a destination resolved **from the server’s point of view**:
 
 ```bash
 ssh -L 5901:localhost:5901 charix@TARGET_IP
@@ -185,7 +187,7 @@ ssh -L 5901:localhost:5901 charix@TARGET_IP
 #      └──────────────── port opened on MY machine
 ```
 
-The gotcha that trips everyone the first time: the `localhost` in `-L` is resolved **server-side**, so it means *Poison’s own* localhost, exactly where the VNC server is hiding. Leave that SSH session open; the tunnel lives as long as it does.
+The `localhost` in `-L` is resolved **server-side**, so it means *Poison’s own* localhost, exactly where the VNC server is hiding. Leave that SSH session open; the tunnel lives as long as it does.
 
 ### Attaching the desktop
 
@@ -199,7 +201,16 @@ Only once I was in and had read `root.txt` in root’s home did it turn out that
 
 → **Root.**
 
-> **The intended path, and the one I took.** HTB’s own synopsis bills Poison as *“log poisoning and port forwarding/tunneling.”* Log poisoning via `/var/log/httpd-access.log` (inject PHP into the `User-Agent`, then `include()` the log through the same LFI) is a perfectly good RCE route and clearly part of the designed path. But the exposed `pwdbackup.txt` gives SSH directly, which is cleaner and faster, so log poisoning became my fallback rather than my route. The *tunneling* half is unavoidable either way; there’s no reaching that root VNC without it.
+> **The path I didn’t take.** HTB’s own synopsis bills Poison as *“log poisoning and port forwarding/tunneling.”* Log poisoning via `/var/log/httpd-access.log` (inject PHP into the `User-Agent`, then `include()` the log through the same LFI) is a perfectly good RCE route and clearly part of the designed path. But the exposed `pwdbackup.txt` gives SSH directly, which is cleaner and faster, so log poisoning became my fallback rather than my route. The *tunneling* half is unavoidable either way; there’s no reaching that root VNC without it.
+
+---
+
+## 5. How I would fix it
+
+- **Never pass user input straight to `include()`.** If the page has to load scripts by name, accept only names from a fixed list.
+- **Keep credentials out of the web root.** Base64 is an encoding, not encryption, so 13 layers of it protect nothing.
+- **Use a different password for every account and file.** Here one password opened both SSH and `secret.zip`.
+- **Don’t run the VNC desktop as root.** Binding it to localhost keeps it off the network, but anyone with an SSH login can forward the port. Run it as a normal user, and only while it’s needed.
 
 ---
 

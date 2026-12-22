@@ -11,7 +11,7 @@ techniques:
 summary: Heartbleed leaks a passphrase, an open directory hands out an encrypted SSH key, and a forgotten tmux session gives root.
 ---
 
-Solved in December 2026, in Guided Mode. The machine runs Ubuntu 12.04 with kernel 3.2.0-23.
+Solved in December 2026, in Guided Mode. The machine runs an old Ubuntu, with OpenSSH 5.9 and Apache 2.2.22.
 
 > **TL;DR:** An ancient Apache/OpenSSL stack (2012-era) is vulnerable to Heartbleed (CVE-2014-0160). Leaking server memory exposes a passphrase, while an open directory listing at `/dev/` hands out an encrypted SSH private key. Key + passphrase = SSH as `hype`. Privilege escalation is a gift: a root-owned `tmux` session is left running on a socket I can reach. Attach to it and I’m root. No single step is enough on its own; this box is about chaining them.
 
@@ -26,7 +26,7 @@ sudo nmap -p- --min-rate 10000 TARGET_IP
 sudo nmap -sC -sV -p 22,80,443 TARGET_IP
 ```
 
-- **22/tcp**: OpenSSH 5.9p1 (Debian, 2011)
+- **22/tcp**: OpenSSH 5.9p1 (Ubuntu)
 - **80/tcp**: Apache httpd 2.2.22 (Ubuntu)
 - **443/tcp**: same Apache over SSL; cert `CN=valentine.htb`
 
@@ -35,7 +35,7 @@ The first thing that stands out isn’t a specific bug. It’s the **dates**. Op
 ### Reading the vuln scan
 
 ```bash
-nmap -sV -p 443 --script vuln -oN vuln_443.txt TARGET_IP
+nmap -sV -p 443 --script vuln -oN targeted_vuln_scan.txt TARGET_IP
 ```
 
 The output of `--script vuln` is noisy, and learning to read it mattered more than the answer itself. There are two very different kinds of lines:
@@ -49,21 +49,21 @@ So the lines that look *less* impressive (a couple of reference links, no CVSS s
 - CVE-2014-0224 (CCS injection): needs an attacker in the middle of a connection
 - CVE-2014-3566 (POODLE): also needs an attacker in the middle
 
-I’m not sitting between the server and a client, so **Heartbleed** is the one I can use.
+Guided Mode narrowed it down for me: it asked for a 2014 information disclosure bug on port 443, and that is **Heartbleed**. The other two wouldn’t have helped anyway, because I’m not sitting between the server and a client.
 
 ---
 
 ## 2. Web enumeration
 
 ```bash
-feroxbuster -u http://TARGET_IP/ -w .../common.txt -x txt -k
+feroxbuster -u http://TARGET_IP/ -w /usr/share/seclists/Discovery/Web-Content/common.txt -t 500 -k -x txt
 ```
 
 Barely anything comes back: an index page, an image, and `/dev/`. A bigger wordlist gave me nothing more, so I looked closer at what I already had. The scan did miss one thing: a decode page, which shows up later in the leaked memory.
 
 The hit that matters is `/dev/`, and feroxbuster flags it itself:
 
-```
+```plaintext
 http://TARGET_IP/dev/ => Directory listing
 ```
 
@@ -82,7 +82,7 @@ Heartbleed in plain terms: the TLS “heartbeat” lets a client say *“send me
 
 I first grabbed a public PoC with `searchsploit` (`32764.py`), but it’s Python 2 only (`print` statements, `.decode('hex')`), and modern Parrot ships only Python 3. The `2to3` converter is gone too. Rather than rewrite the exploit, I pivoted to Metasploit’s module, which doesn’t care about the Python version:
 
-```
+```plaintext
 use auxiliary/scanner/ssl/openssl_heartbleed
 set RHOSTS TARGET_IP
 set ACTION DUMP
@@ -98,16 +98,17 @@ strings ~/.msf4/loot/<dump>.bin
 
 Buried in a mountain of scanner noise was one request that wasn’t like the others, a POST to a decode page carrying a parameter:
 
-```
-$text=aGVhcnRibGVlZGJlbGlldmV0aGVoeXBlCg==
+```plaintext
+$text=aGVhcn...Cg==
 ```
 
 The trailing `==` is the giveaway for Base64:
 
 ```bash
-echo 'aGVhcnRibGVlZGJlbGlldmV0aGVoeXBlCg==' | base64 -d
-# -> the passphrase
+echo "aGVhcn...Cg==" | base64 -d
 ```
+
+That decodes to the passphrase.
 
 ### Getting the key usable
 
@@ -146,19 +147,25 @@ The `-o PubkeyAcceptedKeyTypes=+ssh-rsa` deserves a note. The first attempt fail
 
 ## 4. Privilege escalation: tmux session hijack
 
-`hype`’s shell history is the lead:
+Guided Mode asked which terminal multiplexer `hype` had used, so I looked in the shell history:
 
 ```bash
 history
-# ...
-# tmux -S /.devs/dev_sess
+```
+
+```plaintext
+...
+tmux -S /.devs/dev_sess
 ```
 
 So there’s (or was) a `tmux` session on a custom socket. Who owns it?
 
 ```bash
 ls -l /.devs/dev_sess
-# srw-rw---- 1 root hype 0 ... /.devs/dev_sess
+```
+
+```plaintext
+srw-rw---- 1 root hype 0 ... /.devs/dev_sess
 ```
 
 The socket is owned by **root**, group **hype**, group read/write, and `id` confirms I’m in group `hype`. That’s the vulnerability in one line: a session running as **root** whose socket **I can reach**. `tmux` lets any process that can access the socket **attach** to the session, and you land in a shell as *whoever started it*. Root’s session → root shell. No exploit: I’m just joining a session that was left open.
@@ -169,11 +176,17 @@ tmux -S /.devs/dev_sess attach
 
 **One thing bit me here and it is worth writing down:**
 
-**Out of habit I typed `exit`** once I was root so I could play with `tmux` some more, which *terminated* the root session. To leave a `tmux` session without killing it you **detach** (`Ctrl-b` then `d`), not `exit`. Grab what you need first. The session is created at boot, so a quick machine reset brought it back, after which the attach worked.
+**Out of habit I typed `exit`** once I was root so I could play with `tmux` some more, which *terminated* the root session. To leave a `tmux` session without killing it you **detach** (`Ctrl-b` then `d`), not `exit`. Grab what you need first. A quick machine reset brought the session back, and after that the attach worked.
 
 → **Root.**
 
-> Worth clocking: the kernel is 3.2.0-23, which is also vulnerable to DirtyCOW (CVE-2016-5195). The tmux hijack is cleaner and clearly the intended path, but a kernel exploit is a fallback if the session can’t be reached.
+---
+
+## 5. How I would fix it
+
+- **Update OpenSSL, then replace the secrets.** The update closes Heartbleed, but the memory may already have leaked. The certificate’s private key and every password that passed through the server have to be changed too.
+- **Keep private keys out of the web root.** That alone breaks the chain. Turning off directory listing (`Options -Indexes` in Apache) also helps, because a forgotten file is no longer on display.
+- **Don’t leave a root session on a shared socket.** Close it when the work is done, and keep the socket readable and writable only by root.
 
 ---
 
