@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findSensitive } from '../../scripts/opsec.mjs';
+import { findInFile, findSensitive } from '../../scripts/opsec.mjs';
 
 describe('findSensitive reports', () => {
   test.each([
@@ -48,5 +48,25 @@ describe('findSensitive ignores', () => {
 
   test('blank extra terms, such as an empty line in opsec.local.txt', () => {
     expect(findSensitive('hello', ['', '  '])).toEqual([]);
+  });
+});
+
+describe('findInFile', () => {
+  const text = 'ssh -L 5901:localhost:5901 user@TARGET_IP';
+
+  test.each(['src/content/writeups/box.md', 'src\\content\\writeups\\box.md'])('allows ports in %s', (path) => {
+    expect(findInFile(path, text)).toEqual([]);
+  });
+
+  test.each(['src/content/homelab/post.md', 'src/content/writeups-old/box.md', 'src/data/homelab.ts', 'src/pages/index.astro'])(
+    'still reports ports in %s',
+    (path) => {
+      expect(findInFile(path, text).map(({ pattern }) => pattern)).toEqual(['port']);
+    },
+  );
+
+  test('still reports everything else in a writeup', () => {
+    const found = findInFile('src/content/writeups/box.md', 'http://192.168.1.10:9090 on SecretBox', ['secretbox']);
+    expect(found.map(({ pattern }) => pattern)).toEqual(['private IP', 'local term']);
   });
 });

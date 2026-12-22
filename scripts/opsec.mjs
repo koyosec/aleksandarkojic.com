@@ -24,6 +24,8 @@ const PATTERNS = [
 const FOLDERS = ['src/content', 'src/data', 'src/pages', 'public'];
 const TEXT_FILE = /\.(?:md|mdx|astro|ts|js|json|ya?ml|txt|svg|html)$/;
 const LOCAL_TERMS = 'opsec.local.txt';
+// Ports in a writeup belong to the Hack The Box machine, not to my home network.
+const PORTS_ALLOWED = 'src/content/writeups/';
 
 /**
  * @param {string} text
@@ -46,6 +48,19 @@ export function findSensitive(text, extraTerms = []) {
   );
 }
 
+/**
+ * Same as findSensitive, but allows ports in writeups. Nothing else is allowed there.
+ * @param {string} path
+ * @param {string} text
+ * @param {string[]} extraTerms
+ * @returns {Match[]}
+ */
+export function findInFile(path, text, extraTerms = []) {
+  // Windows writes paths with backslashes.
+  const portsAllowed = path.replaceAll('\\', '/').startsWith(PORTS_ALLOWED);
+  return findSensitive(text, extraTerms).filter(({ pattern }) => !(portsAllowed && pattern === 'port'));
+}
+
 // True only when run from the command line, not when a test imports this file.
 if (import.meta.main) {
   const extraTerms = existsSync(LOCAL_TERMS) ? readFileSync(LOCAL_TERMS, 'utf8').split(/\r?\n/) : [];
@@ -55,7 +70,7 @@ if (import.meta.main) {
     for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
       if (!TEXT_FILE.test(file)) continue;
       const path = join(folder, file);
-      for (const { pattern, excerpt } of findSensitive(readFileSync(path, 'utf8'), extraTerms)) {
+      for (const { pattern, excerpt } of findInFile(path, readFileSync(path, 'utf8'), extraTerms)) {
         console.error(`${path}: ${pattern}: ${JSON.stringify(excerpt)}`);
         count++;
       }
