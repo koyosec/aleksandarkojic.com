@@ -10,6 +10,9 @@ describe('findSensitive reports', () => {
     ['tailnet name', 'open myhost.tail1234.ts.net now', 'myhost.tail1234.ts.net'],
     ['ntfy topic', 'curl ntfy.sh/anything', 'ntfy.sh/anything'],
     ['port', 'Cockpit is on :9090', ':9090'],
+    ['Hack The Box flag', 'user.txt: 0123456789abcdef0123456789abcdef', '0123456789abcdef0123456789abcdef'],
+    ['Hack The Box flag in capitals', '0123456789ABCDEF0123456789ABCDEF', '0123456789ABCDEF0123456789ABCDEF'],
+    ['Hack The Box flag with a prefix', 'flag: HTB{s0me_fl4g}', 'HTB{'],
     ['GitHub noreply email', 'mail 123+me@users.noreply.github.com', '@users.noreply.github.com'],
   ])('%s', (_name, text, found) => {
     const matches = findSensitive(text);
@@ -42,6 +45,7 @@ describe('findSensitive ignores', () => {
     'public address 100.128.0.1',
     'the backup ran at 10:30',
     'https://aleksandarkojic.com/writeups',
+    `sha256 ${'0123456789abcdef'.repeat(4)}`,
   ])('%s', (text) => {
     expect(findSensitive(text, ['secretbox'])).toEqual([]);
   });

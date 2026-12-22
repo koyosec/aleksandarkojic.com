@@ -1,5 +1,5 @@
-// Looks for private details about my home network in everything that gets
-// published. Run with `npm run opsec`, in CI too.
+// Looks for private details about my home network, and for Hack The Box flags,
+// in everything that gets published. Run with `npm run opsec`, in CI too.
 //
 // The patterns below are generic because this file is public. My real hostname
 // and usernames go in opsec.local.txt, which git ignores: listing them here
@@ -18,6 +18,8 @@ const PATTERNS = [
   { name: 'ntfy topic', regex: /\bntfy\.sh\/[\w-]+/gi },
   // Four or five digits, so that times such as 10:30 are not reported.
   { name: 'port', regex: /:\d{4,5}\b/g },
+  // Hack The Box does not allow publishing flags. They are 32 hex digits, or HTB{...}.
+  { name: 'HTB flag', regex: /\b[0-9a-f]{32}\b|\bHTB\{/gi },
   { name: 'GitHub noreply email', regex: /@users\.noreply\.github\.com/gi },
 ];
 
